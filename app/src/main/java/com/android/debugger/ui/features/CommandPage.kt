@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Create
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,9 +33,10 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.android.debugger.ui.component.ExportButton
+import com.android.debugger.ui.component.RunButton
 import com.android.debugger.ui.icons.TriangleIcon
 import com.android.debugger.ui.theme.DebugerTheme
-import com.android.debugger.ui.theme.RectangleWithHalfCircleShape
 
 @Composable
 fun CommandScreen() {
@@ -91,9 +91,7 @@ fun CommandEdit() {
                     singleLine = true
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = {}) {
-                    Text("Run")
-                }
+                RunButton(modifier = Modifier)
                 IconButton(onClick = { /* TODO: Show history */ }) {
                     Icon(
                         imageVector = TriangleIcon,
@@ -107,7 +105,6 @@ fun CommandEdit() {
 
         // Section 2: History Output
         Card(
-
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -129,15 +126,7 @@ fun CommandEdit() {
             Box(
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Button(
-                    onClick = { /* TODO: Generate QR code */ },
-                    shape = RectangleWithHalfCircleShape(),
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 16.dp)
-                ) {
-                    Text("Export")
-                }
+                ExportButton(modifier = Modifier.align(Alignment.CenterEnd))
                 Box(
                     modifier = Modifier
                         .size(80.dp)

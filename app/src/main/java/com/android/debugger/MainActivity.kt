@@ -22,8 +22,8 @@ import com.android.debugger.ui.features.CommandScreen
 import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
-import com.android.debugger.ui.navibar.PageBottomBar
-import com.android.debugger.ui.navibar.Screen
+import com.android.debugger.ui.component.PageBottomBar
+import com.android.debugger.ui.component.Screen
 import com.android.debugger.ui.theme.DebugerTheme
 
 class MainActivity : ComponentActivity() {
