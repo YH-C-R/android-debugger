@@ -3,77 +3,103 @@ package com.android.debugger
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowWidthSizeClass
 import com.android.debugger.ui.theme.DebugerTheme
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Set the content to our new main app composable
         setContent {
             DebugerTheme {
-                MyApp()
+                // This function requires the Activity context, which `this` provides.
+                val adaptiveInfo = currentWindowAdaptiveInfo()
+
+                // Pass the calculated width class to your main screen.
+                DebuggerScreen(widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass)
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyApp(modifier: Modifier = Modifier) {
-    var shouldShowOnboarding by rememberSaveable { mutableStateOf(true) }
+fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass) { // This now uses the correct WindowWidthSizeClass
 
-    Surface(modifier.fillMaxSize()) {
-        if (shouldShowOnboarding) {
-            // First run page (Onboarding page)
-            OnboardingScreen(onContinueClicked = { shouldShowOnboarding = false })
-        } else {
-            // Debugger Page
-        }
+    // This `when` statement uses the widthSizeClass to choose the right spacing
+    // for phones (Compact), tablets (Expanded), and other sizes.
+    val spacingBetweenText = when (widthSizeClass) {
+        WindowWidthSizeClass.COMPACT -> 16.dp
+        WindowWidthSizeClass.MEDIUM -> 24.dp
+        WindowWidthSizeClass.EXPANDED -> 32.dp
+        else -> 16.dp // A sensible default
     }
-}
 
-// Onboarding page
-@Composable
-fun OnboardingScreen(
-    onContinueClicked: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = stringResource(R.string.onboarding_slogan))
-        Button(
-            modifier = Modifier.padding(vertical = 24.dp),
-            onClick = onContinueClicked
+    Scaffold(
+        bottomBar = {
+            BottomAppBar {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(onClick = { /* TODO: Implement Function 1 */ }) { Text("Func 1") }
+                    Button(onClick = { /* TODO: Implement Function 2 */ }) { Text("Func 2") }
+                    Button(onClick = { /* TODO: Implement Function 3 */ }) { Text("Func 3") }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Enter")
+            Text(
+                text = stringResource(R.string.onboarding_slogan),
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            // The flexible spacer that uses the value calculated above.
+            Spacer(modifier = Modifier.height(spacingBetweenText))
+
+            Text(
+                text = "version",
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
     }
 }
 
-// Preview for the Onboarding page
-@Preview(showBackground = true, widthDp = 320, heightDp = 640)
+// Preview for a standard phone layout
+@Preview(showBackground = true, device = "spec:shape=Normal,width=360,height=640,unit=dp,dpi=480")
 @Composable
-fun OnboardingPreview() {
+fun DebuggerScreenPhonePreview() {
     DebugerTheme {
-        OnboardingScreen(onContinueClicked = {}) // In preview, the button does nothing.
+        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.COMPACT)
     }
 }
+
+// Preview for a standard tablet layout
+@Preview(showBackground = true, device = "spec:shape=Normal,width=1280,height=800,unit=dp,dpi=480")
+@Composable
+fun DebuggerScreenTabletPreview() {
+    DebugerTheme {
+        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.EXPANDED)
+    }
+}
+
