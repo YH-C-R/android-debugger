@@ -16,7 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.android.debugger.ui.theme.DebugerTheme
 
@@ -41,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 val adaptiveInfo = currentWindowAdaptiveInfo()
 
                 // Pass the calculated width class to your main screen.
-                DebuggerScreen(
+                OnboardingPage(
                     widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass,
                     appVersion = version as String
                 )
@@ -50,10 +55,32 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+sealed class Screen(val route: String) {
+    object Main : Screen("main")
+    object FileDump : Screen("file_dump")
+    object Command : Screen("command")
+    object Sensor : Screen("sensor")
+}
+
+@Composable
+fun PageBottomBar(navController: NavController) {
+    BottomAppBar {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // These buttons now use the NavController to change the page
+            Button(onClick = { navController.navigate(Screen.FileDump.route) }) { Text(text = stringResource(R.string.button_FileDump)) }
+            Button(onClick = { navController.navigate(Screen.Command.route) }) { Text(text = stringResource(R.string.button_Command)) }
+            Button(onClick = { navController.navigate(Screen.Sensor.route) }) { Text(text = stringResource(R.string.button_Sensor)) }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass, appVersion: String) { // This now uses the correct WindowWidthSizeClass
-
+fun OnboardingPage(widthSizeClass: WindowWidthSizeClass, appVersion: String) { // This now uses the correct WindowWidthSizeClass
     // This `when` statement uses the widthSizeClass to choose the right spacing
     // for phones (Compact), tablets (Expanded), and other sizes.
     val spacingBetweenText = when (widthSizeClass) {
@@ -62,42 +89,64 @@ fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass, appVersion: String) { /
         WindowWidthSizeClass.EXPANDED -> 32.dp
         else -> 16.dp // A sensible default
     }
+    val navController = rememberNavController()
 
     Scaffold(
         bottomBar = {
-            BottomAppBar {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(onClick = { /* TODO: Implement Function 1 */ }) { Text(text = stringResource(R.string.button_FileDump)) }
-                    Button(onClick = { /* TODO: Implement Function 2 */ }) { Text(text = stringResource(R.string.button_Command)) }
-                    Button(onClick = { /* TODO: Implement Function 3 */ }) { Text(text = stringResource(R.string.button_Sensor)) }
-                }
-            }
+            PageBottomBar(navController =  navController)
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Main.route, // The app starts on the Main screen
+            modifier = Modifier.padding(innerPadding)
         ) {
-            Text(
-                text = stringResource(R.string.onboarding_slogan),
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            // The flexible spacer that uses the value calculated above.
-            Spacer(modifier = Modifier.height(spacingBetweenText))
-
-            Text(
-                text = "v.$appVersion",
-                style = MaterialTheme.typography.bodyLarge
-            )
+            composable(Screen.Main.route) {
+                OnboardingPage(spacingBetweenText, appVersion)
+            }
+            composable(Screen.FileDump.route) {
+                FileDumpScreen()
+            }
+            composable(Screen.Command.route) {
+//                CommandScreen()
+            }
+            composable(Screen.Sensor.route) {
+//                SensorScreen()
+            }
         }
+    }
+}
+
+@Composable
+fun OnboardingPage(textInterval: Dp, appVersion: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(textInterval),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_slogan),
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        // The flexible spacer that uses the value calculated above.
+        Spacer(modifier = Modifier.height(textInterval))
+
+        Text(
+            text = "v.$appVersion",
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
+}
+
+// NOTE: FileDumpScreen() should be defined in its own file, like `DebugDump.kt`.
+// Example placeholder:
+@Composable
+fun FileDumpScreen() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("This is the File Dump Page")
     }
 }
 
@@ -106,16 +155,6 @@ fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass, appVersion: String) { /
 @Composable
 fun DebuggerScreenPhonePreview() {
     DebugerTheme {
-        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
+        OnboardingPage(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
     }
 }
-
-// Preview for a standard tablet layout
-@Preview(showBackground = true, device = "spec:shape=Normal,width=1280,height=800,unit=dp,dpi=480")
-@Composable
-fun DebuggerScreenTabletPreview() {
-    DebugerTheme {
-        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.EXPANDED, "1.0")
-    }
-}
-
