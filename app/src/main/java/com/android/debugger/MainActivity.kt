@@ -1,5 +1,7 @@
 package com.android.debugger
 
+import android.content.pm.PackageInfo
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,13 +24,27 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val version = try {
+            val packageInfo: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, 0)
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            packageInfo.versionName
+        } catch (ignore: Exception) { }
+
         setContent {
             DebugerTheme {
                 // This function requires the Activity context, which `this` provides.
                 val adaptiveInfo = currentWindowAdaptiveInfo()
 
                 // Pass the calculated width class to your main screen.
-                DebuggerScreen(widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass)
+                DebuggerScreen(
+                    widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass,
+                    appVersion = version as String
+                )
             }
         }
     }
@@ -36,7 +52,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass) { // This now uses the correct WindowWidthSizeClass
+fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass, appVersion: String) { // This now uses the correct WindowWidthSizeClass
 
     // This `when` statement uses the widthSizeClass to choose the right spacing
     // for phones (Compact), tablets (Expanded), and other sizes.
@@ -55,9 +71,9 @@ fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass) { // This now uses the 
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(onClick = { /* TODO: Implement Function 1 */ }) { Text("Func 1") }
-                    Button(onClick = { /* TODO: Implement Function 2 */ }) { Text("Func 2") }
-                    Button(onClick = { /* TODO: Implement Function 3 */ }) { Text("Func 3") }
+                    Button(onClick = { /* TODO: Implement Function 1 */ }) { Text(text = stringResource(R.string.button_FileDump)) }
+                    Button(onClick = { /* TODO: Implement Function 2 */ }) { Text(text = stringResource(R.string.button_Command)) }
+                    Button(onClick = { /* TODO: Implement Function 3 */ }) { Text(text = stringResource(R.string.button_Sensor)) }
                 }
             }
         }
@@ -78,7 +94,7 @@ fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass) { // This now uses the 
             Spacer(modifier = Modifier.height(spacingBetweenText))
 
             Text(
-                text = "version",
+                text = "v.$appVersion",
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -90,7 +106,7 @@ fun DebuggerScreen(widthSizeClass: WindowWidthSizeClass) { // This now uses the 
 @Composable
 fun DebuggerScreenPhonePreview() {
     DebugerTheme {
-        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.COMPACT)
+        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
     }
 }
 
@@ -99,7 +115,7 @@ fun DebuggerScreenPhonePreview() {
 @Composable
 fun DebuggerScreenTabletPreview() {
     DebugerTheme {
-        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.EXPANDED)
+        DebuggerScreen(widthSizeClass = WindowWidthSizeClass.EXPANDED, "1.0")
     }
 }
 
