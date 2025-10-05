@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">debuger</string>
+
+    <!-- onboarding page -->
+    <string name="onboarding_slogan">Debug to debuff the bug!</string>
+    <string name="onboarding_button">Enter</string>
+</resources>
