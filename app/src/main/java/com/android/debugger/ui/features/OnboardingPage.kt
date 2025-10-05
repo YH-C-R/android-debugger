@@ -16,7 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.debugger.R
-import com.android.debugger.ui.theme.DebugerTheme
+import com.android.debugger.ui.theme.DebuggerTheme
 
 @Composable
 fun OnboardingPage(textInterval: Dp, appVersion: String) {
@@ -45,7 +45,7 @@ fun OnboardingPage(textInterval: Dp, appVersion: String) {
 @Preview(showBackground = true)
 @Composable
 fun MainScreenPreview() {
-    DebugerTheme {
+    DebuggerTheme {
         OnboardingPage(textInterval = 16.dp, appVersion = "1.0-preview")
     }
 }

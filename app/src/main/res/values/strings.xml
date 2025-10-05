@@ -6,4 +6,9 @@
     <string name="button_FileDump">Dump</string>
     <string name="button_Sensor">Satellite</string>
     <string name="button_Command">Command</string>
+
+    <!--  page string-->
+    <string name="button_run">Run</string>
+    <string name="edit_command_hint">Enter Command</string>
+    <string name="edit_file_path_hint">Enter File Path</string>
 </resources>

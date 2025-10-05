@@ -11,11 +11,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.debugger.R
 import com.android.debugger.ui.theme.RectangleWithHalfCircleShape
 
 @Composable
-fun ExportButton(modifier: Modifier = Modifier) {
+fun ExportButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = { /* TODO: Generate QR code */ },
         shape = RectangleWithHalfCircleShape(),
@@ -33,8 +35,8 @@ fun ExportButton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun RunButton(modifier: Modifier) {
+fun RunButton(modifier: Modifier, onClick: () -> Unit) {
     Button(onClick = {}) {
-        Text("Run")
+        Text(text = stringResource(R.string.button_run))
     }
 }

@@ -18,13 +18,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.android.debugger.ui.component.PageBottomBar
+import com.android.debugger.ui.component.Screen
 import com.android.debugger.ui.features.CommandScreen
 import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
-import com.android.debugger.ui.component.PageBottomBar
-import com.android.debugger.ui.component.Screen
-import com.android.debugger.ui.theme.DebugerTheme
+import com.android.debugger.ui.theme.DebuggerTheme
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            DebugerTheme {
+            DebuggerTheme {
                 // This function requires the Activity context, which `this` provides.
                 val adaptiveInfo = currentWindowAdaptiveInfo()
 
@@ -102,7 +102,7 @@ fun DebuggerApp(widthSizeClass: WindowWidthSizeClass, appVersion: String) {
 @Preview(showBackground = true, device = "spec:shape=Normal,width=360,height=640,unit=dp,dpi=480")
 @Composable
 fun DebuggerScreenPhonePreview() {
-    DebugerTheme {
+    DebuggerTheme {
         DebuggerApp(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
     }
 }
