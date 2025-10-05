@@ -1,7 +1,6 @@
 package com.android.debugger.ui.features
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.debugger.ui.icons.TriangleIcon
 import com.android.debugger.ui.theme.DebugerTheme
+import com.android.debugger.ui.theme.RectangleWithHalfCircleShape
 
 @Composable
 fun CommandScreen() {
@@ -131,11 +131,12 @@ fun CommandEdit() {
             ) {
                 Button(
                     onClick = { /* TODO: Generate QR code */ },
+                    shape = RectangleWithHalfCircleShape(),
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = 16.dp)
                 ) {
-                    Text("Generate")
+                    Text("Export")
                 }
                 Box(
                     modifier = Modifier
