@@ -5,24 +5,25 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.android.debugger.ui.features.CommandScreen
+import com.android.debugger.ui.features.FileDumpScreen
+import com.android.debugger.ui.features.OnboardingPage
+import com.android.debugger.ui.features.SensorScreen
+import com.android.debugger.ui.navibar.PageBottomBar
+import com.android.debugger.ui.navibar.Screen
 import com.android.debugger.ui.theme.DebugerTheme
 
 class MainActivity : ComponentActivity() {
@@ -31,14 +32,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val version = try {
-            val packageInfo: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, 0)
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
+            val packageInfo: PackageInfo =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    packageManager.getPackageInfo(packageName, 0)
+                } else {
+                    @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0)
+                }
             packageInfo.versionName
-        } catch (ignore: Exception) { }
+        } catch (ignore: Exception) {
+        }
 
         setContent {
             DebugerTheme {
@@ -46,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 val adaptiveInfo = currentWindowAdaptiveInfo()
 
                 // Pass the calculated width class to your main screen.
-                OnboardingPage(
+                DebuggerApp(
                     widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass,
                     appVersion = version as String
                 )
@@ -55,51 +57,30 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-sealed class Screen(val route: String) {
-    object Main : Screen("main")
-    object FileDump : Screen("file_dump")
-    object Command : Screen("command")
-    object Sensor : Screen("sensor")
-}
-
-@Composable
-fun PageBottomBar(navController: NavController) {
-    BottomAppBar {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // These buttons now use the NavController to change the page
-            Button(onClick = { navController.navigate(Screen.FileDump.route) }) { Text(text = stringResource(R.string.button_FileDump)) }
-            Button(onClick = { navController.navigate(Screen.Command.route) }) { Text(text = stringResource(R.string.button_Command)) }
-            Button(onClick = { navController.navigate(Screen.Sensor.route) }) { Text(text = stringResource(R.string.button_Sensor)) }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnboardingPage(widthSizeClass: WindowWidthSizeClass, appVersion: String) { // This now uses the correct WindowWidthSizeClass
-    // This `when` statement uses the widthSizeClass to choose the right spacing
-    // for phones (Compact), tablets (Expanded), and other sizes.
+fun DebuggerApp(widthSizeClass: WindowWidthSizeClass, appVersion: String) {
+    // Create the NavController, which manages the app's navigation state.
+    val navController = rememberNavController()
+
+    // Calculate the spacing based on the screen width. This will be passed down.
     val spacingBetweenText = when (widthSizeClass) {
         WindowWidthSizeClass.COMPACT -> 16.dp
         WindowWidthSizeClass.MEDIUM -> 24.dp
         WindowWidthSizeClass.EXPANDED -> 32.dp
-        else -> 16.dp // A sensible default
+        else -> 16.dp
     }
-    val navController = rememberNavController()
 
+    // Create the SINGLE Scaffold that provides the overall layout.
     Scaffold(
+        // The bottom bar is part of this permanent structure.
         bottomBar = {
-            PageBottomBar(navController =  navController)
-        }
-    ) { innerPadding ->
+            PageBottomBar(navController = navController)
+        }) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Main.route, // The app starts on the Main screen
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            startDestination = Screen.Main.route
         ) {
             composable(Screen.Main.route) {
                 OnboardingPage(spacingBetweenText, appVersion)
@@ -107,46 +88,13 @@ fun OnboardingPage(widthSizeClass: WindowWidthSizeClass, appVersion: String) { /
             composable(Screen.FileDump.route) {
                 FileDumpScreen()
             }
-            composable(Screen.Command.route) {
-//                CommandScreen()
-            }
             composable(Screen.Sensor.route) {
-//                SensorScreen()
+                SensorScreen()
+            }
+            composable(Screen.Command.route) {
+                CommandScreen()
             }
         }
-    }
-}
-
-@Composable
-fun OnboardingPage(textInterval: Dp, appVersion: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(textInterval),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.onboarding_slogan),
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        // The flexible spacer that uses the value calculated above.
-        Spacer(modifier = Modifier.height(textInterval))
-
-        Text(
-            text = "v.$appVersion",
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
-}
-
-// NOTE: FileDumpScreen() should be defined in its own file, like `DebugDump.kt`.
-// Example placeholder:
-@Composable
-fun FileDumpScreen() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("This is the File Dump Page")
     }
 }
 
@@ -155,6 +103,6 @@ fun FileDumpScreen() {
 @Composable
 fun DebuggerScreenPhonePreview() {
     DebugerTheme {
-        OnboardingPage(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
+        DebuggerApp(widthSizeClass = WindowWidthSizeClass.COMPACT, "1.0")
     }
 }
