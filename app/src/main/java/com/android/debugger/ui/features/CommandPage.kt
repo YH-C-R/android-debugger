@@ -12,20 +12,40 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
 import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.theme.DebuggerTheme
+
+class CommandViewModel : ViewModel() {
+    private val _command = mutableStateOf("")
+    val command: State<String> = _command
+
+    private val _history = mutableStateListOf<String>()
+    val cmd_history: List<String> = _history
+
+    fun updateCommand(newCommand: String) {
+        _command.value = newCommand
+    }
+
+    fun executeCommand() {
+        if (_command.value.isNotBlank()) {
+            _history.add(_command.value)
+        }
+    }
+}
 
 @Composable
 fun CommandScreen() {
@@ -35,8 +55,10 @@ fun CommandScreen() {
 }
 
 @Composable
-fun CommandEdit() {
-    var command by remember { mutableStateOf("") }
+fun CommandEdit(viewModel: CommandViewModel = viewModel()) {
+    val command by viewModel.command
+    val history = viewModel.cmd_history
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -45,8 +67,8 @@ fun CommandEdit() {
     ) {
         Card {
             EditBar(
-                command, onValueChange = { command = it },
-                onRunClick = { /* Handle run button click */ },
+                command, onValueChange = { command -> viewModel.updateCommand(command) },
+                onRunClick = { viewModel.executeCommand() },
                 onHistoryList = {/* not sure*/ },
                 hint = stringResource(R.string.edit_command_hint),
                 Modifier.fillMaxWidth()
@@ -56,9 +78,11 @@ fun CommandEdit() {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Section 2: History Output
-        Card(modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f)) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("History Output")
                 // TODO: Populate with actual history
@@ -68,9 +92,11 @@ fun CommandEdit() {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Section 3: QR Code
-        Card(modifier = Modifier
-            .fillMaxWidth()
-            .height(100.dp)) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp)
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 ExportButton(modifier = Modifier.align(Alignment.CenterEnd), onClick = {})
                 Box( // for qrcode

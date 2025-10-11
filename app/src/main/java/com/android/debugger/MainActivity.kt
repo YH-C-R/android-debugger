@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
                 // Pass the calculated width class to your main screen.
                 DebuggerApp(
                     widthSizeClass = adaptiveInfo.windowSizeClass.windowWidthSizeClass,
-                    appVersion = version as String
+                    appVersion = (version ?: "0") as String
                 )
             }
         }
@@ -64,11 +65,13 @@ fun DebuggerApp(widthSizeClass: WindowWidthSizeClass, appVersion: String) {
     val navController = rememberNavController()
 
     // Calculate the spacing based on the screen width. This will be passed down.
-    val spacingBetweenText = when (widthSizeClass) {
-        WindowWidthSizeClass.COMPACT -> 16.dp
-        WindowWidthSizeClass.MEDIUM -> 24.dp
-        WindowWidthSizeClass.EXPANDED -> 32.dp
-        else -> 16.dp
+    val spacingBetweenText = remember (widthSizeClass) {
+        when (widthSizeClass) {
+            WindowWidthSizeClass.COMPACT -> 8.dp
+            WindowWidthSizeClass.MEDIUM -> 16.dp
+            WindowWidthSizeClass.EXPANDED -> 32.dp
+            else -> 16.dp
+        }
     }
 
     // Create the SINGLE Scaffold that provides the overall layout.
