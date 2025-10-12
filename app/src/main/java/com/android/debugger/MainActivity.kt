@@ -32,7 +32,8 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        FileDump.createFakeFile(this, "FakeFile HAHAHA")
+        FileDump.createFakeFile(this, "test.txt")
+        FileDump.createFakeFile(this, "test2.txt")
         val version = try {
             val packageInfo: PackageInfo =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

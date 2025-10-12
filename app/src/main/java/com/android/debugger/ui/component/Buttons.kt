@@ -36,7 +36,7 @@ fun ExportButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 fun RunButton(modifier: Modifier, onClick: () -> Unit) {
-    Button(onClick = {}) {
+    Button(onClick = onClick) {
         Text(text = stringResource(R.string.button_run))
     }
 }

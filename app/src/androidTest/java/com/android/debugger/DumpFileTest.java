@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -55,7 +56,7 @@ public class DumpFileTest {
     public void loadFile_validPath() {
         FileDump dumpFile = new FileDump();
         // Use the file we created in the @Before method
-        boolean result = dumpFile.loadFile(testFilePath);
+        boolean result = dumpFile.checkFileExist(testFilePath);
 
         assertTrue("loadFile should return true for a valid, readable file", result);
     }
@@ -63,9 +64,9 @@ public class DumpFileTest {
     @Test
     public void getFileContent_afterLoadFile_returnsInfo() {
         FileDump dumpFile = new FileDump();
-        dumpFile.loadFile(testFilePath);
+        dumpFile.checkFileExist(testFilePath);
 
-        String content = dumpFile.getFileInfo();
+        String content = dumpFile.getFiles();
         assertNotNull(content);
         assertNotEquals("error", content);
     }
@@ -73,7 +74,7 @@ public class DumpFileTest {
     @Test
     public void getFileContent_afterLoadFile_returnContent() {
         FileDump dumpFile = new FileDump();
-        dumpFile.loadFile(testFilePath);
+        dumpFile.checkFileExist(testFilePath);
 
         String content = dumpFile.getFileContent();
         assertEquals(fakeContent, content);
