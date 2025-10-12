@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.android.debugger.develop.FileDump
 import com.android.debugger.ui.component.PageBottomBar
 import com.android.debugger.ui.component.Screen
 import com.android.debugger.ui.features.CommandScreen
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        FileDump.createFakeFile(this, "FakeFile HAHAHA")
         val version = try {
             val packageInfo: PackageInfo =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
