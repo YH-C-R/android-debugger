@@ -7,44 +7,28 @@ import java.io.IOException
 
 public class FileDump {
     private val TAG: String = "FileDump"
-    private val ERROR = "error";
-    private var file: File? = null;
 
-    public fun checkFileExist(fileName: String): Boolean {
-        try {
-            file = File(fileName)
-            return file?.exists() ?: false;
-        } catch (e: IOException) {
-            Log.d(TAG, "ERROR: ${e.message}")
-            return false;
-        }
-    }
-
-    public fun getFileContent(): String {  // New method for content
+    /**
+     * Loads a file or directory from the given path.
+     * @param path The absolute path to the file or directory.
+     * @return A File object if it exists and is accessible, otherwise null.
+     */
+    public fun loadFile(path: String): File? {
         return try {
-            file?.let {
-                if (it.exists()) {
-                    val tmp = it.readText()
-                    Log.d(TAG, "File content: $tmp")
-                    tmp
-                } else {
-                    ERROR
-                }
-            } ?: ERROR
-        } catch (e: IOException) {
-            Log.d(TAG, "ERROR reading file: ${e.message}")
-            ERROR
-        }
-    }
-
-    public fun getFiles(): String {  // Keep for metadata
-        return file?.let {
-            when {
-                !it.exists() -> ERROR
-                it.isDirectory -> "Folder: ${it.name} \nFiles: ${it.list()?.joinToString(", ")}"
-                else -> "File: ${it.name} (${it.length()} bytes)"
+            val file = File(path)
+            if (file.exists()) {
+                file
+            } else {
+                Log.d(TAG, "File does not exist at path: $path")
+                null
             }
-        } ?: ERROR
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied for path: $path", e)
+            null
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading file at path: $path", e)
+            null
+        }
     }
 
     // test only

@@ -67,7 +67,7 @@ fun DebuggerApp(widthSizeClass: WindowWidthSizeClass, appVersion: String) {
     val navController = rememberNavController()
 
     // Calculate the spacing based on the screen width. This will be passed down.
-    val spacingBetweenText = remember (widthSizeClass) {
+    val spacingBetweenText = remember(widthSizeClass) {
         when (widthSizeClass) {
             WindowWidthSizeClass.COMPACT -> 8.dp
             WindowWidthSizeClass.MEDIUM -> 16.dp
@@ -104,7 +104,7 @@ fun DebuggerApp(widthSizeClass: WindowWidthSizeClass, appVersion: String) {
 }
 
 // Preview for a standard phone layout
-@Preview(showBackground = true, device = "spec:shape=Normal,width=360,height=640,unit=dp,dpi=480")
+@Preview(showBackground = true)
 @Composable
 fun DebuggerScreenPhonePreview() {
     DebuggerTheme {

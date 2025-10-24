@@ -1,40 +1,70 @@
 package com.android.debugger.ui.features
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.FileDump
+import com.android.debugger.develop.HistoryData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 
-class FileDumpViewModel : ViewModel() {
+// 1. Define the UI State sealed class
+sealed class FileScreenUiState {
+    object Initial : FileScreenUiState()
+    data class FileContent(val name: String, val content: String) : FileScreenUiState()
+    data class DirectoryListing(val name: String, val children: List<File>) : FileScreenUiState()
+    data class Error(val message: String) : FileScreenUiState()
+}
+
+class FileDumpViewModel(application: Application) : AndroidViewModel(application) {
 
     private val fileDump = FileDump()
+    private val historyData = HistoryData(application)
 
-    // Backing property to hold the file content state
-    private val _fileContent = MutableStateFlow<String?>("Enter a file path and click Run.")
+    // 2. Update the StateFlow to use the new UI state
+    private val _uiState = MutableStateFlow<FileScreenUiState>(FileScreenUiState.Initial)
+    val uiState: StateFlow<FileScreenUiState> = _uiState.asStateFlow()
 
-    // Publicly exposed StateFlow for the UI to observe
-    val fileContent: StateFlow<String?> = _fileContent.asStateFlow()
-
-    /**
-     * Loads the content of the file at the given path on a background thread.
-     * Updates the fileContent StateFlow with the result.
-     */
-    fun loadFileInfo(filePath: String) {
+    // 3. Modify the load function
+    fun loadFile(filePath: String) {
         if (filePath.isBlank()) {
-            _fileContent.value = "Error: File path cannot be empty."
+            _uiState.value = FileScreenUiState.Error("File path cannot be empty.")
             return
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            val success = fileDump.checkFileExist(filePath)
-            if (success) {
-                _fileContent.value = fileDump.getFiles()
-            } else {
-                _fileContent.value = "Error: Could not load file. Check path and permissions."
+            // Add the path to history
+            historyData.addPathToHistory(filePath)
+
+            val file = fileDump.loadFile(filePath)
+
+            if (file == null) {
+                _uiState.value = FileScreenUiState.Error("Could not load file. Check path and permissions.")
+                return@launch
+            }
+
+            _uiState.value = when {
+                file.isFile -> {
+                    // Read content within the background coroutine
+                    val content = try {
+                        file.readText()
+                    } catch (e: Exception) {
+                        "Error reading file content: ${e.message}"
+                    }
+                    FileScreenUiState.FileContent(file.name, content)
+                }
+                file.isDirectory -> {
+                    val children = file.listFiles()?.sorted()?.toList() ?: emptyList()
+                    FileScreenUiState.DirectoryListing(file.name, children)
+                }
+                else -> {
+                    // This case should ideally not happen if file.exists() is true
+                    FileScreenUiState.Error("Unknown file type.")
+                }
             }
         }
     }
