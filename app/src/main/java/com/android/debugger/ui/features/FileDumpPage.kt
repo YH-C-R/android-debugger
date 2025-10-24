@@ -19,14 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
 import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
+import com.android.debugger.ui.component.EditBarMenu
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
@@ -110,42 +106,23 @@ fun FileScreenContent(
                         expanded = historyMenuExpanded,
                         onDismissRequest = { historyMenuExpanded = false }
                     ) {
-                        if (history.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("No history yet") },
-                                onClick = { historyMenuExpanded = false }
-                            )
-                        } else {
+                        if (!history.isEmpty()) {
                             history.forEach { item ->
-                                DropdownMenuItem(
-                                    text = { Text(item.record) },
-                                    leadingIcon = {
-                                        IconButton(onClick = {
-                                            onEvent(Event(EVENT_TOGGLE_FAVORITE, item.record))
-                                        })
-                                        {
-                                            Icon(
-                                                imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Default.FavoriteBorder,
-                                                contentDescription = if (item.isFavorite) "Unmark as favorite" else "Mark as favorite",
-                                                tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else Color.Gray
+                                EditBarMenu(
+                                    item,
+                                    onFavorite = {
+                                        onEvent(
+                                            Event(
+                                                EVENT_TOGGLE_FAVORITE,
+                                                item.record
                                             )
-                                        }
+                                        )
                                     },
-                                    trailingIcon = {
-                                        IconButton(onClick = {
-                                            onEvent(Event(EVENT_DELETE_ITEM, item.record))
-                                        }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Clear,
-                                                contentDescription = "Delete",
-                                            )
-                                        }
-                                    },
-                                    onClick = {
+                                    onClear = { onEvent(Event(EVENT_DELETE_ITEM, item.record)) },
+                                    onSelected = {
                                         filePath = item.record
                                         historyMenuExpanded = false
-                                    }
-                                )
+                                    })
                             }
                         }
                     }

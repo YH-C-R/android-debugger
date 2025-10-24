@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -27,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.android.debugger.R
+import com.android.debugger.develop.Item
 import com.android.debugger.ui.icons.TriangleIcon
 
 sealed class Screen(val route: String) {
@@ -121,4 +127,34 @@ fun EditBar(
             )
         }
     }
+}
+
+@Composable
+fun EditBarMenu(item: Item, onFavorite: () -> Unit, onClear: () -> Unit, onSelected: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(item.record) },
+        leadingIcon = {
+            IconButton(onClick = {
+                onFavorite()
+            })
+            {
+                Icon(
+                    imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = if (item.isFavorite) "Unmark as favorite" else "Mark as favorite",
+                    tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else Color.Gray
+                )
+            }
+        },
+        trailingIcon = {
+            IconButton(onClick = {
+                onClear()
+            }) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = "Delete",
+                )
+            }
+        },
+        onClick = onSelected
+    )
 }
