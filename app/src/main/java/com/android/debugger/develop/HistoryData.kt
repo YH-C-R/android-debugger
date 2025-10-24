@@ -54,7 +54,7 @@ class HistoryData(private val context: Context) {
         }
     }
 
-    suspend fun toggleFavorite(path: String) {
+    suspend fun toggleFavorite(itemName: String) {
         context.dataStore.edit { settings ->
             val jsonString = settings[historyKey] ?: ""
             if (jsonString.isEmpty()) {
@@ -66,7 +66,7 @@ class HistoryData(private val context: Context) {
                 return@edit
             }
 
-            val itemIndex = currentHistory.indexOfFirst { it.record == path }
+            val itemIndex = currentHistory.indexOfFirst { it.record == itemName }
             if (itemIndex != -1) {
                 val oldItem = currentHistory[itemIndex]
                 currentHistory[itemIndex] = oldItem.copy(isFavorite = !oldItem.isFavorite)

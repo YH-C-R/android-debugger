@@ -19,8 +19,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,26 +44,49 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
+import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
 
+
+data class Event(val type: Int, val value: String)
+
+const val EVENT_LOAD_FILE = 1
+const val EVENT_TOGGLE_FAVORITE = 2
+const val EVENT_DELETE_ITEM = 3
+
 @Composable
 fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
     val uiState by fileDumpViewModel.uiState.collectAsState()
+    val history by fileDumpViewModel.history.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        FileScreenContent(uiState = uiState, onRunClicked = { filePath ->
-            Log.d("FileDumpScreen", "onRunClicked: $filePath")
-            fileDumpViewModel.loadFile(filePath)
-        })
+        FileScreenContent(
+            uiState = uiState,
+            history = history,
+            onEvent = { event ->
+                when (event.type) {
+                    EVENT_LOAD_FILE -> fileDumpViewModel.loadFile(event.value)
+                    EVENT_TOGGLE_FAVORITE -> fileDumpViewModel.onToggleFavorite(event.value)
+                    EVENT_DELETE_ITEM -> fileDumpViewModel.onDeleteItem(event.value)
+                    else -> Log.e("FDP", "Unknown event type: ${event.type}")
+                }
+            }
+        )
     }
 }
 
 @Composable
-fun FileScreenContent(uiState: FileScreenUiState, onRunClicked: (String) -> Unit) {
+fun FileScreenContent(
+    uiState: FileScreenUiState,
+    history: List<Item>,
+    onEvent: (Event) -> Unit,
+) {
     var filePath by remember { mutableStateOf("") }
+    var historyMenuExpanded by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -65,14 +94,63 @@ fun FileScreenContent(uiState: FileScreenUiState, onRunClicked: (String) -> Unit
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card {
-            EditBar(
-                value = filePath,
-                onValueChange = { filePath = it },
-                onRunClick = { onRunClicked(filePath) },
-                onHistoryList = { /* not implemented */ },
-                hint = stringResource(R.string.edit_file_path_hint),
-                Modifier.fillMaxWidth()
-            )
+            Box(modifier = Modifier.fillMaxWidth()) { // This Box is the anchor
+                EditBar(
+                    value = filePath,
+                    onValueChange = { filePath = it },
+                    onRunClick = { onEvent(Event(EVENT_LOAD_FILE, filePath)) },
+                    onHistoryList = { historyMenuExpanded = true },
+                    hint = stringResource(R.string.edit_file_path_hint),
+                    Modifier.fillMaxWidth()
+                )
+
+                // This box aligns the menu to the right
+                Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                    DropdownMenu(
+                        expanded = historyMenuExpanded,
+                        onDismissRequest = { historyMenuExpanded = false }
+                    ) {
+                        if (history.isEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("No history yet") },
+                                onClick = { historyMenuExpanded = false }
+                            )
+                        } else {
+                            history.forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(item.record) },
+                                    leadingIcon = {
+                                        IconButton(onClick = {
+                                            onEvent(Event(EVENT_TOGGLE_FAVORITE, item.record))
+                                        })
+                                        {
+                                            Icon(
+                                                imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Default.FavoriteBorder,
+                                                contentDescription = if (item.isFavorite) "Unmark as favorite" else "Mark as favorite",
+                                                tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else Color.Gray
+                                            )
+                                        }
+                                    },
+                                    trailingIcon = {
+                                        IconButton(onClick = {
+                                            onEvent(Event(EVENT_DELETE_ITEM, item.record))
+                                        }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = "Delete",
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        filePath = item.record
+                                        historyMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -107,7 +185,7 @@ fun FileScreenContent(uiState: FileScreenUiState, onRunClicked: (String) -> Unit
                     DirectoryListingView(
                         dirName = uiState.name,
                         children = uiState.children,
-                        onFileClick = onRunClicked
+                        onFileClick = { }
                     )
                 }
             }
@@ -199,6 +277,6 @@ fun FilePathEditPreview() {
     DebuggerTheme {
         val children = listOf(File("/fake/dir"), File("/fake/file.txt"))
         val state = FileScreenUiState.DirectoryListing("preview", children)
-        FileScreenContent(uiState = state, onRunClicked = {})
+        FileScreenContent(uiState = state, history = emptyList(), onEvent = {})
     }
 }
