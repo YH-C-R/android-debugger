@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.FileDump
+import com.android.debugger.develop.HISTORY_KEY
 import com.android.debugger.develop.HistoryData
 import com.android.debugger.develop.Item
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,7 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow<FileScreenUiState>(FileScreenUiState.Initial)
     val uiState: StateFlow<FileScreenUiState> = _uiState.asStateFlow()
 
-    val history: StateFlow<List<Item>> = historyData.historyFlow
+    val history: StateFlow<List<Item>> = historyData.fileHistoryFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -49,7 +50,7 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch(Dispatchers.IO) {
             // Add the path to history
-            historyData.addPathToHistory(filePath)
+            historyData.addToHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, filePath)
 
             val file = fileDump.loadFile(filePath)
 
@@ -86,14 +87,14 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
     fun onToggleFavorite(itemName: String) {
         Log.d("FDP", "onToggleFavorite: $itemName")
         viewModelScope.launch(Dispatchers.IO) {
-            historyData.toggleFavorite(itemName)
+            historyData.toggleFavorite(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
         }
     }
-    
+
     fun onDeleteItem(itemName: String) {
         Log.d("FDP", "onDeleteItem: $itemName")
         viewModelScope.launch(Dispatchers.IO) {
-            historyData.removeFromHistory(itemName)
+            historyData.removeFromHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
         }
     }
 }
