@@ -25,6 +25,8 @@ data object HISTORY_KEY {
     const val HISTORY_CMD_STORE_KEY = "cmd_history_list_json"
 }
 
+const val MAX_HISTORY_SIZE = 30;
+
 class HistoryData(private val context: Context) {
 
     private val fileHistoryKey = stringPreferencesKey(HISTORY_FILE_DATA_STORE_KEY)
@@ -59,7 +61,9 @@ class HistoryData(private val context: Context) {
             } catch (e: Exception) {
                 mutableListOf()
             }
-
+            if (currentHistory.size == MAX_HISTORY_SIZE) {
+                currentHistory.removeAt(MAX_HISTORY_SIZE - 1);
+            }
             currentHistory.removeAll { it.record == itemName }
             currentHistory.add(0, Item(record = itemName, isFavorite = false))
 
@@ -124,7 +128,7 @@ class HistoryData(private val context: Context) {
         val jsonString = preferences[key] ?: "[]"
         // Decode the JSON string back into a List of HistoryItem objects.
         return try {
-            Json.decodeFromString<List<Item>>(jsonString)
+            Json.decodeFromString<List<Item>>(jsonString).sortedByDescending { it.isFavorite }
         } catch (e: Exception) {
             // If decoding fails (e.g., corrupted data), return an empty list.
             emptyList()
