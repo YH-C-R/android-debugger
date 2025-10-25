@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
 import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
-import com.android.debugger.ui.component.EditBarMenu
+import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
@@ -81,8 +80,31 @@ fun FileScreenContent(
     onEvent: (Event) -> Unit,
 ) {
     var filePath by remember { mutableStateOf("") }
-    var historyMenuExpanded by remember { mutableStateOf(false) }
+    val editBarAdapter = object : EditBarActions {
+        override fun onEditChanged(newText: String) {
+            filePath = newText
+        }
 
+        override fun onRunClick() {
+            onEvent(Event(EVENT_LOAD_FILE, filePath))
+        }
+
+        override fun onMenuItemDeleted(item: Item) {
+            onEvent(Event(EVENT_DELETE_ITEM, item.record))
+        }
+
+        override fun onMenuItemSelected(item: Item) {
+            filePath = item.record
+        }
+
+        override fun onMenuItemFavorite(item: Item) {
+            onEvent(Event(EVENT_TOGGLE_FAVORITE, item.record))
+        }
+
+        override fun getMenuItem(): List<Item> {
+            return history
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -90,44 +112,12 @@ fun FileScreenContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card {
-            Box(modifier = Modifier.fillMaxWidth()) { // This Box is the anchor
-                EditBar(
-                    value = filePath,
-                    onValueChange = { filePath = it },
-                    onRunClick = { onEvent(Event(EVENT_LOAD_FILE, filePath)) },
-                    onHistoryList = { historyMenuExpanded = true },
-                    hint = stringResource(R.string.edit_file_path_hint),
-                    Modifier.fillMaxWidth()
-                )
-
-                // This box aligns the menu to the right
-                Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                    DropdownMenu(
-                        expanded = historyMenuExpanded,
-                        onDismissRequest = { historyMenuExpanded = false }
-                    ) {
-                        if (!history.isEmpty()) {
-                            history.forEach { item ->
-                                EditBarMenu(
-                                    item,
-                                    onFavorite = {
-                                        onEvent(
-                                            Event(
-                                                EVENT_TOGGLE_FAVORITE,
-                                                item.record
-                                            )
-                                        )
-                                    },
-                                    onClear = { onEvent(Event(EVENT_DELETE_ITEM, item.record)) },
-                                    onSelected = {
-                                        filePath = item.record
-                                        historyMenuExpanded = false
-                                    })
-                            }
-                        }
-                    }
-                }
-            }
+            EditBar(
+                hint = stringResource(R.string.edit_file_path_hint),
+                editContent = filePath,
+                editBarActions = editBarAdapter,
+                Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

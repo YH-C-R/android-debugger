@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
+import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
+import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.theme.DebuggerTheme
 
@@ -58,7 +60,28 @@ fun CommandScreen() {
 fun CommandEdit(viewModel: CommandViewModel = viewModel()) {
     val command by viewModel.command
     val history = viewModel.cmd_history
+    val editBarAdapter = object : EditBarActions {
+        override fun onEditChanged(newText: String) {
+            viewModel.updateCommand(newText)
+        }
 
+        override fun onRunClick() {
+            viewModel.executeCommand()
+        }
+
+        override fun onMenuItemDeleted(item: Item) {
+            TODO("Not yet implemented")
+        }
+
+        override fun onMenuItemSelected(item: Item) {
+            TODO("Not yet implemented")
+        }
+
+        override fun onMenuItemFavorite(item: Item) {
+            TODO("Not yet implemented")
+        }
+
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -67,10 +90,9 @@ fun CommandEdit(viewModel: CommandViewModel = viewModel()) {
     ) {
         Card {
             EditBar(
-                command, onValueChange = { command -> viewModel.updateCommand(command) },
-                onRunClick = { viewModel.executeCommand() },
-                onHistoryList = {/* not sure*/ },
                 hint = stringResource(R.string.edit_command_hint),
+                editContent = command,
+                editBarActions = editBarAdapter,
                 Modifier.fillMaxWidth()
             )
         }

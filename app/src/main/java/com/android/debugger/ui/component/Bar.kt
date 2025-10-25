@@ -1,6 +1,7 @@
 package com.android.debugger.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,12 +25,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.android.debugger.R
@@ -76,55 +85,101 @@ fun PageBottomBar(navController: NavController) {
     }
 }
 
+abstract interface EditBarActions {
+    fun onEditChanged(newText: String)
+    fun onRunClick()
+    fun onMenuItemDeleted(item: Item)
+    fun onMenuItemSelected(item: Item)
+    fun onMenuItemFavorite(item: Item)
+    fun getMenuItem(): List<Item> {
+        return emptyList()
+    }
+}
+
 @Composable
 fun EditBar(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onRunClick: () -> Unit,
-    onHistoryList: () -> Unit,
     hint: String,
+    editContent: String,
+    editBarActions: EditBarActions,
     modifier: Modifier = Modifier
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    Row(
+    var historyMenuExpanded by remember { mutableStateOf(false) }
+    var rowWidth by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Default.Create, contentDescription = "Command")
-        Spacer(modifier = Modifier.width(8.dp))
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(hint) },
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Black,
-                unfocusedIndicatorColor = Color.LightGray,
-            ),
-            keyboardOptions = KeyboardOptions(
-                autoCorrect = false,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    keyboardController?.hide()
-                }
-            ),
-            singleLine = true
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        RunButton(modifier = Modifier, onClick = onRunClick)
-        IconButton(onClick = onHistoryList) {
-            Icon(
-                imageVector = TriangleIcon,
-                contentDescription = "Show command history"
+            .onSizeChanged {
+                rowWidth = with(density) { it.width.toDp() }
+            })
+    {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Create, contentDescription = "Command")
+            Spacer(modifier = Modifier.width(8.dp))
+            TextField(
+                value = editContent,
+                onValueChange = { editBarActions.onEditChanged(newText = it) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(hint) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Black,
+                    unfocusedIndicatorColor = Color.LightGray,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrect = false,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        keyboardController?.hide()
+                    }
+                ),
+                singleLine = true
             )
+            Spacer(modifier = Modifier.width(8.dp))
+            RunButton(modifier = Modifier, onClick = {
+                editBarActions.onRunClick()
+                historyMenuExpanded = true
+            })
+            IconButton(onClick = { historyMenuExpanded = true }) {
+                Icon(
+                    imageVector = TriangleIcon,
+                    contentDescription = "Show command history"
+                )
+            }
+        }
+        DropdownMenu(
+            modifier = Modifier.width(rowWidth),
+            expanded = historyMenuExpanded,
+            onDismissRequest = { historyMenuExpanded = false },
+            offset = DpOffset(x = 0.dp, y = 4.dp)
+        ) {
+            val menuItems = editBarActions.getMenuItem()
+            if (!menuItems.isEmpty()) {
+                menuItems.forEach { item ->
+                    EditBarMenu(
+                        item,
+                        onFavorite = { editBarActions.onMenuItemFavorite(item) },
+                        onClear = { editBarActions.onMenuItemDeleted(item) },
+                        onSelected = {
+                            historyMenuExpanded = false
+                            editBarActions.onMenuItemSelected(item)
+                        })
+                }
+            } else {
+                DropdownMenuItem(
+                    text = { Text("No history") },
+                    onClick = { historyMenuExpanded = false }
+                )
+            }
         }
     }
 }
