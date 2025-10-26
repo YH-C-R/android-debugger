@@ -1,7 +1,6 @@
 package com.android.debugger.ui.features
 
 import android.util.Log
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -125,56 +123,50 @@ fun FileScreenContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(0.8f)
         ) {
-            // Render content based on the UI state
-            when (uiState) {
-                is FileScreenUiState.Initial -> {
-                    Text(
-                        text = "Enter a file path and click Run.",
-                        modifier = Modifier.padding(16.dp)
-                    )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    when (uiState) {
+                        is FileScreenUiState.Initial -> {
+                            Text(
+                                text = "Enter a file path and click Run.",
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+
+                        is FileScreenUiState.Error -> {
+                            Text(
+                                text = uiState.message,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+
+                        is FileScreenUiState.FileContent -> {
+                            FileContentView(fileName = uiState.name, content = uiState.content)
+                        }
+
+                        is FileScreenUiState.DirectoryListing -> {
+                            DirectoryListingView(
+                                dirName = uiState.name,
+                                children = uiState.children,
+                                onFileClick = { filePath ->
+                                    onEvent(Event(EVENT_LOAD_FILE, filePath))
+                                }
+                            )
+                        }
+                    }
                 }
-
-                is FileScreenUiState.Error -> {
-                    Text(
-                        text = uiState.message,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-
-                is FileScreenUiState.FileContent -> {
-                    FileContentView(fileName = uiState.name, content = uiState.content)
-                }
-
-                is FileScreenUiState.DirectoryListing -> {
-                    DirectoryListingView(
-                        dirName = uiState.name,
-                        children = uiState.children,
-                        onFileClick = { }
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Section 3: QR Code (unchanged)
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp)
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ExportButton(modifier = Modifier.align(Alignment.CenterEnd), onClick = {})
-                Box( // for qrcode
+                Box(
                     modifier = Modifier
-                        .size(80.dp)
-                        .background(Color.White)
-                        .align(Alignment.Center)
-                )
+                        .fillMaxWidth()
+                        .weight(0.2f)
+                ) {
+                    ExportButton(modifier = Modifier.align(Alignment.CenterEnd), onClick = {})
+                }
             }
+
         }
     }
 }

@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
-// 1. Define the UI State sealed class
 sealed class FileScreenUiState {
     object Initial : FileScreenUiState()
     data class FileContent(val name: String, val content: String) : FileScreenUiState()
@@ -30,7 +29,6 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
     private val fileDump = FileDump()
     private val historyData = HistoryData(application)
 
-    // 2. Update the StateFlow to use the new UI state
     private val _uiState = MutableStateFlow<FileScreenUiState>(FileScreenUiState.Initial)
     val uiState: StateFlow<FileScreenUiState> = _uiState.asStateFlow()
 
@@ -95,6 +93,12 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
         Log.d("FDP", "onDeleteItem: $itemName")
         viewModelScope.launch(Dispatchers.IO) {
             historyData.removeFromHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
+        }
+    }
+
+    fun onExport() {
+        viewModelScope.launch(Dispatchers.IO) {
+            // Implement the export logic here
         }
     }
 }
