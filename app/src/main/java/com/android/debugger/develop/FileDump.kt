@@ -11,13 +11,66 @@ sealed class FileInfo {
     data class Error(val error: String) : FileInfo()
 }
 
+sealed class ExportResult {
+    data class Success(val files: List<File>) : ExportResult()
+    data class Error(val error: String) : ExportResult()
+}
+
 class FileDump {
     private val tag: String = "FileDump"
 
     /**
+     * Collects all files from a file or directory for export.
+     * @param sourceFile The file or directory to collect files from.
+     * @return ExportResult with list of files or error message.
+     */
+    fun collectFilesForExport(sourceFile: File): ExportResult {
+        if (!sourceFile.exists()) {
+            return ExportResult.Error("Source does not exist: ${sourceFile.absolutePath}")
+        }
+
+        if (!sourceFile.canRead()) {
+            return ExportResult.Error("Cannot read source: ${sourceFile.absolutePath}")
+        }
+
+        return try {
+            val fileList = mutableListOf<File>()
+
+            if (sourceFile.isFile) {
+                // Single file
+                fileList.add(sourceFile)
+            } else if (sourceFile.isDirectory) {
+                // Collect all files recursively
+                collectFilesRecursively(sourceFile, fileList)
+            }
+
+            if (fileList.isEmpty()) {
+                ExportResult.Error("No files found to export")
+            } else {
+                ExportResult.Success(fileList)
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Error collecting files", e)
+            ExportResult.Error("Error collecting files: ${e.message}")
+        }
+    }
+
+    private fun collectFilesRecursively(directory: File, fileList: MutableList<File>) {
+        val files = directory.listFiles() ?: return
+
+        for (file in files) {
+            if (file.isFile && file.canRead()) {
+                fileList.add(file)
+            } else if (file.isDirectory) {
+                collectFilesRecursively(file, fileList)
+            }
+        }
+    }
+
+    /**
      * Loads a file or directory from the given path.
      * @param path The absolute path to the file or directory.
-     * @return A File object if it exists and is accessible, otherwise null.
+     * @return FileInfo with the file or error message.
      */
     fun getFileInfo(path: String): FileInfo {
         if (path.isBlank()) {

@@ -1,5 +1,6 @@
 package com.android.debugger.ui.features
 
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,17 +18,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +62,17 @@ sealed class Event {
 fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
     val uiState by fileDumpViewModel.uiState.collectAsState()
     val history by fileDumpViewModel.history.collectAsState()
+    val showExportDialog by fileDumpViewModel.showExportDialog.collectAsState()
+    val shareIntent by fileDumpViewModel.shareIntent.collectAsState()
+    val context = LocalContext.current
+
+    // Handle share intent
+    LaunchedEffect(shareIntent) {
+        shareIntent?.let { intent ->
+            context.startActivity(intent)
+            fileDumpViewModel.onShareIntentHandled()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FileScreenContent(
@@ -67,8 +84,18 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
                     is Event.ToggleFavorite -> fileDumpViewModel.onToggleFavorite(event.itemName)
                     is Event.DeleteItem -> fileDumpViewModel.onDeleteItem(event.itemName)
                 }
-            }
+            },
+            onExportClick = { fileDumpViewModel.onExportClick() }
         )
+
+        // Export dialog
+        if (showExportDialog) {
+            ExportDialog(
+                onDismiss = { fileDumpViewModel.onDismissExportDialog() },
+                onDownloadToLocal = { fileDumpViewModel.onDownloadToLocal() },
+                onShareToOtherDevice = { fileDumpViewModel.onShareToOtherDevice() }
+            )
+        }
     }
 }
 
@@ -77,6 +104,7 @@ fun FileScreenContent(
     uiState: FileScreenUiState,
     history: List<Item>,
     onEvent: (Event) -> Unit,
+    onExportClick: () -> Unit = {},
 ) {
     var filePath by remember { mutableStateOf("") }
 
@@ -168,12 +196,50 @@ fun FileScreenContent(
                         .fillMaxWidth()
                         .weight(EXPORT_AREA_WEIGHT)
                 ) {
-                    ExportButton(modifier = Modifier.align(Alignment.CenterEnd), onClick = {})
+                    ExportButton(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        onClick = onExportClick
+                    )
                 }
             }
 
         }
     }
+}
+
+@Composable
+fun ExportDialog(
+    onDismiss: () -> Unit,
+    onDownloadToLocal: () -> Unit,
+    onShareToOtherDevice: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Export Files") },
+        text = { Text("Choose how you want to export the files:") },
+        confirmButton = {
+            Column {
+                Button(
+                    onClick = onDownloadToLocal,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Download to Local Storage")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onShareToOtherDevice,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Share to Other Device")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable
