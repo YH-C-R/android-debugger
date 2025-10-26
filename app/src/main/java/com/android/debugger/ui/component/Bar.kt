@@ -147,7 +147,6 @@ fun EditBar(
             Spacer(modifier = Modifier.width(8.dp))
             RunButton(modifier = Modifier, onClick = {
                 editBarActions.onRunClick()
-                historyMenuExpanded = true
             })
             IconButton(onClick = { historyMenuExpanded = true }) {
                 Icon(
