@@ -26,7 +26,7 @@ sealed class FileScreenUiState {
 }
 
 class FileDumpViewModel(application: Application) : AndroidViewModel(application) {
-
+    private val tag = "FileDumpViewModel"
     private val fileDump = FileDump()
     private val historyData = HistoryData(application)
 
@@ -78,14 +78,14 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onToggleFavorite(itemName: String) {
-        Log.d("FDP", "onToggleFavorite: $itemName")
+        Log.d(tag, "onToggleFavorite: $itemName")
         viewModelScope.launch(Dispatchers.IO) {
             historyData.toggleFavorite(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
         }
     }
 
     fun onDeleteItem(itemName: String) {
-        Log.d("FDP", "onDeleteItem: $itemName")
+        Log.d(tag, "onDeleteItem: $itemName")
         viewModelScope.launch(Dispatchers.IO) {
             historyData.removeFromHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
         }
