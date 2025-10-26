@@ -5,20 +5,16 @@ import android.content.Intent
 import android.os.Environment
 import android.util.Log
 import androidx.core.content.FileProvider
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.ExportResult
 import com.android.debugger.develop.FileDump
 import com.android.debugger.develop.FileInfo
 import com.android.debugger.develop.HISTORY_KEY
-import com.android.debugger.develop.HistoryData
 import com.android.debugger.develop.Item
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -29,28 +25,28 @@ sealed class FileScreenUiState {
     data class Error(val message: String) : FileScreenUiState()
 }
 
-class FileDumpViewModel(application: Application) : AndroidViewModel(application) {
+class FileDumpViewModel(application: Application) : BaseViewModel(application), HistoryHandler {
+
     private val tag = "FileDumpViewModel"
     private val fileDump = FileDump()
-    private val historyData = HistoryData(application)
-
     private val _uiState = MutableStateFlow<FileScreenUiState>(FileScreenUiState.Initial)
     val uiState: StateFlow<FileScreenUiState> = _uiState.asStateFlow()
-
-    private val _showExportDialog = MutableStateFlow(false)
-    val showExportDialog: StateFlow<Boolean> = _showExportDialog.asStateFlow()
-
-    private val _shareIntent = MutableStateFlow<Intent?>(null)
-    val shareIntent: StateFlow<Intent?> = _shareIntent.asStateFlow()
-
-    val history: StateFlow<List<Item>> = historyData.fileHistoryFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
     private var currentFileToExport: File? = null
+
+    // HistoryHandler implementation - initialized in init block to access viewModelScope
+    private val historyHandler: HistoryHandler = DefaultHistoryHandler(
+        HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY,
+        getApplication(),
+        viewModelScope
+    )
+
+    // Expose HistoryHandler interface methods
+    override val history: StateFlow<List<Item>>
+        get() = historyHandler.history
+
+    override fun onHistoryUpdate(update: HistoryUpdate) {
+        historyHandler.onHistoryUpdate(update)
+    }
 
     fun loadFile(filePath: String) {
         val fileInfo = fileDump.getFileInfo(filePath)
@@ -60,7 +56,7 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
             is FileInfo.Success -> {
                 viewModelScope.launch(Dispatchers.IO) {
                     // Add the path to history
-                    historyData.addToHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, filePath)
+                    onHistoryUpdate(HistoryUpdate.Add(filePath))
 
                     val file = fileInfo.file
                     currentFileToExport = file // Store for export
@@ -90,52 +86,33 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun onToggleFavorite(itemName: String) {
-        Log.d(tag, "onToggleFavorite: $itemName")
-        viewModelScope.launch(Dispatchers.IO) {
-            historyData.toggleFavorite(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
-        }
-    }
-
-    fun onDeleteItem(itemName: String) {
-        Log.d(tag, "onDeleteItem: $itemName")
-        viewModelScope.launch(Dispatchers.IO) {
-            historyData.removeFromHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, itemName)
-        }
-    }
-
-    fun onExportClick() {
-        Log.d("Ruby", "onExportClick");
-        // Store current file and show dialog
-        val state = _uiState.value
-        when (state) {
-            is FileScreenUiState.FileContent -> {
-                // We need to get the actual file - store the path during loadFile
-                _showExportDialog.value = true
+    override fun onExport(exportAction: Export) {
+        when (exportAction) {
+            is Export.LocalDownload -> {
+                super.onExport(exportAction)
+                downloadToLocal()
             }
 
-            is FileScreenUiState.DirectoryListing -> {
-                _showExportDialog.value = true
+            is Export.SharedDownload -> {
+                super.onExport(exportAction)
+                shareToOtherDevice()
             }
 
-            else -> {
-                _uiState.value = FileScreenUiState.Error("No file loaded to export")
+            is Export.Request -> {
+                val error = _uiState.value is FileScreenUiState.Error
+                if (error) {
+                    _uiState.value = FileScreenUiState.Error("No file loaded to export")
+                }
+                super.onExport(Export.Request(!error))
             }
         }
     }
 
-    fun onDismissExportDialog() {
-        _showExportDialog.value = false
-    }
-
-    fun onDownloadToLocal() {
-        _showExportDialog.value = false
-
+    private fun downloadToLocal() {
         val sourceFile = currentFileToExport ?: run {
             _uiState.value = FileScreenUiState.Error("No file selected for export")
             return
         }
-
         viewModelScope.launch(Dispatchers.IO) {
             val exportResult = fileDump.collectFilesForExport(sourceFile)
 
@@ -151,9 +128,7 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun onShareToOtherDevice() {
-        _showExportDialog.value = false
-
+    private fun shareToOtherDevice() {
         val sourceFile = currentFileToExport ?: run {
             _uiState.value = FileScreenUiState.Error("No file selected for export")
             return

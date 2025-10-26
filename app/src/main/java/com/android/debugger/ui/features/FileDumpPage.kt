@@ -1,6 +1,5 @@
 package com.android.debugger.ui.features
 
-import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,8 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +41,7 @@ import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
+import com.android.debugger.ui.component.ExportDialog
 import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
 
@@ -56,6 +53,7 @@ sealed class Event {
     data class LoadFile(val path: String) : Event()
     data class ToggleFavorite(val itemName: String) : Event()
     data class DeleteItem(val itemName: String) : Event()
+    data class ExportRequest(val source: String) : Event()
 }
 
 @Composable
@@ -81,19 +79,29 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
             onEvent = { event ->
                 when (event) {
                     is Event.LoadFile -> fileDumpViewModel.loadFile(event.path)
-                    is Event.ToggleFavorite -> fileDumpViewModel.onToggleFavorite(event.itemName)
-                    is Event.DeleteItem -> fileDumpViewModel.onDeleteItem(event.itemName)
+                    is Event.ToggleFavorite -> fileDumpViewModel.onHistoryUpdate(
+                        HistoryUpdate.Favorite(
+                            event.itemName
+                        )
+                    )
+
+                    is Event.DeleteItem -> fileDumpViewModel.onHistoryUpdate(
+                        HistoryUpdate.Remove(
+                            event.itemName
+                        )
+                    )
+
+                    is Event.ExportRequest -> fileDumpViewModel.onExport(Export.Request(true))
                 }
-            },
-            onExportClick = { fileDumpViewModel.onExportClick() }
+            }
         )
 
         // Export dialog
         if (showExportDialog) {
             ExportDialog(
-                onDismiss = { fileDumpViewModel.onDismissExportDialog() },
-                onDownloadToLocal = { fileDumpViewModel.onDownloadToLocal() },
-                onShareToOtherDevice = { fileDumpViewModel.onShareToOtherDevice() }
+                onDismiss = { fileDumpViewModel.onExport(Export.Request(false)) },
+                onDownloadToLocal = { fileDumpViewModel.onExport(Export.LocalDownload("Local")) },
+                onShareToOtherDevice = { fileDumpViewModel.onExport(Export.SharedDownload("share")) }
             )
         }
     }
@@ -103,8 +111,7 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
 fun FileScreenContent(
     uiState: FileScreenUiState,
     history: List<Item>,
-    onEvent: (Event) -> Unit,
-    onExportClick: () -> Unit = {},
+    onEvent: (Event) -> Unit
 ) {
     var filePath by remember { mutableStateOf("") }
 
@@ -198,48 +205,13 @@ fun FileScreenContent(
                 ) {
                     ExportButton(
                         modifier = Modifier.align(Alignment.CenterEnd),
-                        onClick = onExportClick
+                        onClick = { onEvent(Event.ExportRequest(filePath)) }
                     )
                 }
             }
 
         }
     }
-}
-
-@Composable
-fun ExportDialog(
-    onDismiss: () -> Unit,
-    onDownloadToLocal: () -> Unit,
-    onShareToOtherDevice: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Export Files") },
-        text = { Text("Choose how you want to export the files:") },
-        confirmButton = {
-            Column {
-                Button(
-                    onClick = onDownloadToLocal,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Download to Local Storage")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onShareToOtherDevice,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Share to Other Device")
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
 }
 
 @Composable

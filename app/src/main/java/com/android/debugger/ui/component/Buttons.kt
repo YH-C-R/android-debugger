@@ -19,7 +19,7 @@ import com.android.debugger.ui.theme.RectangleWithHalfCircleShape
 @Composable
 fun ExportButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
-        onClick = { /* TODO: Generate QR code */ },
+        onClick = onClick,
         shape = RectangleWithHalfCircleShape(),
         modifier = modifier
     ) {

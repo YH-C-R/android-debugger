@@ -6,8 +6,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.android.debugger.develop.HISTORY_KEY.HISTORY_CMD_STORE_KEY
-import com.android.debugger.develop.HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -15,7 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "history")
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "history")
 
 @Serializable
 data class Item(val record: String, val isFavorite: Boolean = false)
@@ -27,35 +25,21 @@ data object HISTORY_KEY {
 
 const val MAX_HISTORY_SIZE = 30;
 
-class HistoryData(private val context: Context) {
+class HistoryData(private val context: Context, key: String) {
 
-    private val fileHistoryKey = stringPreferencesKey(HISTORY_FILE_DATA_STORE_KEY)
-    private val cmdHistoryKey = stringPreferencesKey(HISTORY_CMD_STORE_KEY)
+    private val historyKey = stringPreferencesKey(key)
 
-    val fileHistoryFlow: Flow<List<Item>> = context.dataStore.data.map { preferences ->
-        getHistoryFromPreference(preferences, fileHistoryKey)
+    val historyFlow: Flow<List<Item>> = context.dataStore.data.map { preferences ->
+        getHistoryFromPreference(preferences, historyKey)
     }
 
-    val cmdHistoryFlow: Flow<List<Item>> = context.dataStore.data.map { preferences ->
-        getHistoryFromPreference(preferences, cmdHistoryKey)
+    suspend fun getHistory(): List<Item> {
+        return historyFlow.first()
     }
 
-    suspend fun getHistory(key: String): List<Item> {
-        return when (key) {
-            HISTORY_FILE_DATA_STORE_KEY -> fileHistoryFlow.first()
-            HISTORY_CMD_STORE_KEY -> cmdHistoryFlow.first()
-            else -> emptyList()
-        }
-    }
-
-    suspend fun addToHistory(key: String, itemName: String) {
-        val dataKey = when (key) {
-            HISTORY_FILE_DATA_STORE_KEY -> fileHistoryKey
-            HISTORY_CMD_STORE_KEY -> cmdHistoryKey
-            else -> return
-        }
+    suspend fun addToHistory(itemName: String) {
         context.dataStore.edit { settings ->
-            val jsonString = settings[dataKey] ?: "[]"
+            val jsonString = settings[historyKey] ?: "[]"
             val currentHistory = try {
                 Json.decodeFromString<List<Item>>(jsonString).toMutableList()
             } catch (e: Exception) {
@@ -67,18 +51,13 @@ class HistoryData(private val context: Context) {
             currentHistory.removeAll { it.record == itemName }
             currentHistory.add(0, Item(record = itemName, isFavorite = false))
 
-            settings[dataKey] = Json.encodeToString(currentHistory)
+            settings[historyKey] = Json.encodeToString(currentHistory)
         }
     }
 
-    suspend fun toggleFavorite(key: String, itemName: String) {
-        val dataKey = when (key) {
-            HISTORY_FILE_DATA_STORE_KEY -> fileHistoryKey
-            HISTORY_CMD_STORE_KEY -> cmdHistoryKey
-            else -> return
-        }
+    suspend fun toggleFavorite(itemName: String) {
         context.dataStore.edit { settings ->
-            val jsonString = settings[dataKey] ?: ""
+            val jsonString = settings[historyKey] ?: ""
             if (jsonString.isEmpty()) {
                 return@edit
             }
@@ -94,18 +73,13 @@ class HistoryData(private val context: Context) {
                 currentHistory[itemIndex] = oldItem.copy(isFavorite = !oldItem.isFavorite)
             }
 
-            settings[dataKey] = Json.encodeToString(currentHistory)
+            settings[historyKey] = Json.encodeToString(currentHistory)
         }
     }
 
-    suspend fun removeFromHistory(key: String, itemName: String) {
-        val dataKey = when (key) {
-            HISTORY_FILE_DATA_STORE_KEY -> fileHistoryKey
-            HISTORY_CMD_STORE_KEY -> cmdHistoryKey
-            else -> return
-        }
+    suspend fun removeFromHistory(itemName: String) {
         context.dataStore.edit { settings ->
-            val jsonString = settings[dataKey] ?: ""
+            val jsonString = settings[historyKey] ?: ""
             if (jsonString.isEmpty()) {
                 return@edit
             }
@@ -116,7 +90,7 @@ class HistoryData(private val context: Context) {
             }
 
             currentHistory.removeAll { it.record == itemName }
-            settings[dataKey] = Json.encodeToString(currentHistory)
+            settings[historyKey] = Json.encodeToString(currentHistory)
         }
     }
 
