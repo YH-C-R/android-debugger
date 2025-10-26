@@ -5,29 +5,38 @@ import android.util.Log
 import java.io.File
 import java.io.IOException
 
-public class FileDump {
-    private val TAG: String = "FileDump"
+
+sealed class FileInfo {
+    data class Success(val file: File) : FileInfo()
+    data class Error(val error: String) : FileInfo()
+}
+
+class FileDump {
+    private val tag: String = "FileDump"
 
     /**
      * Loads a file or directory from the given path.
      * @param path The absolute path to the file or directory.
      * @return A File object if it exists and is accessible, otherwise null.
      */
-    public fun loadFile(path: String): File? {
+    fun getFileInfo(path: String): FileInfo {
+        if (path.isBlank()) {
+            return FileInfo.Error("File path cannot be empty.")
+        }
+
         return try {
             val file = File(path)
             if (file.exists()) {
-                file
+                if (file.canRead()) {
+                    FileInfo.Success(file)
+                } else {
+                    FileInfo.Error("Read Permission denied for path: $path")
+                }
             } else {
-                Log.d(TAG, "File does not exist at path: $path")
-                null
+                FileInfo.Error("File does not exist at path: $path")
             }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Permission denied for path: $path", e)
-            null
         } catch (e: Exception) {
-            Log.e(TAG, "Error loading file at path: $path", e)
-            null
+            FileInfo.Error("Error loading file at path: $path due to ${e.message}")
         }
     }
 

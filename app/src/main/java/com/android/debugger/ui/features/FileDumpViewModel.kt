@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.FileDump
+import com.android.debugger.develop.FileInfo
 import com.android.debugger.develop.HISTORY_KEY
 import com.android.debugger.develop.HistoryData
 import com.android.debugger.develop.Item
@@ -39,44 +40,38 @@ class FileDumpViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList()
         )
 
-    // 3. Modify the load function
     fun loadFile(filePath: String) {
-        if (filePath.isBlank()) {
-            _uiState.value = FileScreenUiState.Error("File path cannot be empty.")
-            return
-        }
+        val fileInfo = fileDump.getFileInfo(filePath)
 
-        viewModelScope.launch(Dispatchers.IO) {
-            // Add the path to history
-            historyData.addToHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, filePath)
+        when (fileInfo) {
+            is FileInfo.Error -> _uiState.value = FileScreenUiState.Error(fileInfo.error)
+            is FileInfo.Success -> {
+                viewModelScope.launch(Dispatchers.IO) {
+                    // Add the path to history
+                    historyData.addToHistory(HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY, filePath)
 
-            val file = fileDump.loadFile(filePath)
+                    val file = fileInfo.file
 
-            if (file == null) {
-                _uiState.value =
-                    FileScreenUiState.Error("Could not load file. Check path and permissions.")
-                return@launch
-            }
+                    _uiState.value = when {
+                        file.isFile -> {
+                            val content = try {
+                                file.readText()
+                            } catch (e: Exception) {
+                                "Error reading file content: ${e.message}"
+                            }
+                            FileScreenUiState.FileContent(file.name, content)
+                        }
 
-            _uiState.value = when {
-                file.isFile -> {
-                    // Read content within the background coroutine
-                    val content = try {
-                        file.readText()
-                    } catch (e: Exception) {
-                        "Error reading file content: ${e.message}"
+                        file.isDirectory -> {
+                            val children = file.listFiles()?.sorted()?.toList() ?: emptyList()
+                            FileScreenUiState.DirectoryListing(file.name, children)
+                        }
+
+                        else -> {
+                            // This case should ideally not happen if file.exists() is true
+                            FileScreenUiState.Error("Unknown file type.")
+                        }
                     }
-                    FileScreenUiState.FileContent(file.name, content)
-                }
-
-                file.isDirectory -> {
-                    val children = file.listFiles()?.sorted()?.toList() ?: emptyList()
-                    FileScreenUiState.DirectoryListing(file.name, children)
-                }
-
-                else -> {
-                    // This case should ideally not happen if file.exists() is true
-                    FileScreenUiState.Error("Unknown file type.")
                 }
             }
         }

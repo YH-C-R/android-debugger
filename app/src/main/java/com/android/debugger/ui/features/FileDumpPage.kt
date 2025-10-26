@@ -1,6 +1,5 @@
 package com.android.debugger.ui.features
 
-import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,11 +43,14 @@ import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
 
 
-data class Event(val type: Int, val value: String)
+private const val CONTENT_AREA_WEIGHT = 0.8f
+private const val EXPORT_AREA_WEIGHT = 0.2f
 
-const val EVENT_LOAD_FILE = 1
-const val EVENT_TOGGLE_FAVORITE = 2
-const val EVENT_DELETE_ITEM = 3
+sealed class Event {
+    data class LoadFile(val path: String) : Event()
+    data class ToggleFavorite(val itemName: String) : Event()
+    data class DeleteItem(val itemName: String) : Event()
+}
 
 @Composable
 fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
@@ -60,11 +62,10 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
             uiState = uiState,
             history = history,
             onEvent = { event ->
-                when (event.type) {
-                    EVENT_LOAD_FILE -> fileDumpViewModel.loadFile(event.value)
-                    EVENT_TOGGLE_FAVORITE -> fileDumpViewModel.onToggleFavorite(event.value)
-                    EVENT_DELETE_ITEM -> fileDumpViewModel.onDeleteItem(event.value)
-                    else -> Log.e("FDP", "Unknown event type: ${event.type}")
+                when (event) {
+                    is Event.LoadFile -> fileDumpViewModel.loadFile(event.path)
+                    is Event.ToggleFavorite -> fileDumpViewModel.onToggleFavorite(event.itemName)
+                    is Event.DeleteItem -> fileDumpViewModel.onDeleteItem(event.itemName)
                 }
             }
         )
@@ -78,29 +79,33 @@ fun FileScreenContent(
     onEvent: (Event) -> Unit,
 ) {
     var filePath by remember { mutableStateOf("") }
-    val editBarAdapter = object : EditBarActions {
-        override fun onEditChanged(newText: String) {
-            filePath = newText
-        }
 
-        override fun onRunClick() {
-            onEvent(Event(EVENT_LOAD_FILE, filePath))
-        }
+    // Remember the adapter, recreating only when dependencies (onEvent, history) change
+    val editBarAdapter = remember(onEvent, history) {
+        object : EditBarActions {
+            override fun onEditChanged(newText: String) {
+                filePath = newText
+            }
 
-        override fun onMenuItemDeleted(item: Item) {
-            onEvent(Event(EVENT_DELETE_ITEM, item.record))
-        }
+            override fun onRunClick() {
+                onEvent(Event.LoadFile(filePath))
+            }
 
-        override fun onMenuItemSelected(item: Item) {
-            filePath = item.record
-        }
+            override fun onMenuItemDeleted(item: Item) {
+                onEvent(Event.DeleteItem(item.record))
+            }
 
-        override fun onMenuItemFavorite(item: Item) {
-            onEvent(Event(EVENT_TOGGLE_FAVORITE, item.record))
-        }
+            override fun onMenuItemSelected(item: Item) {
+                filePath = item.record
+            }
 
-        override fun getMenuItem(): List<Item> {
-            return history
+            override fun onMenuItemFavorite(item: Item) {
+                onEvent(Event.ToggleFavorite(item.record))
+            }
+
+            override fun getMenuItem(): List<Item> {
+                return history
+            }
         }
     }
     Column(
@@ -123,7 +128,7 @@ fun FileScreenContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.8f)
+                .weight(CONTENT_AREA_WEIGHT)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -152,7 +157,7 @@ fun FileScreenContent(
                                 dirName = uiState.name,
                                 children = uiState.children,
                                 onFileClick = { filePath ->
-                                    onEvent(Event(EVENT_LOAD_FILE, filePath))
+                                    onEvent(Event.LoadFile(filePath))
                                 }
                             )
                         }
@@ -161,7 +166,7 @@ fun FileScreenContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.2f)
+                        .weight(EXPORT_AREA_WEIGHT)
                 ) {
                     ExportButton(modifier = Modifier.align(Alignment.CenterEnd), onClick = {})
                 }
