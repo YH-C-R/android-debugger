@@ -9,38 +9,35 @@ import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.ExportResult
 import com.android.debugger.develop.FileDump
 import com.android.debugger.develop.FileInfo
-import com.android.debugger.develop.HISTORY_KEY
+import com.android.debugger.develop.HistoryKey
 import com.android.debugger.develop.Item
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
-sealed class FileScreenUiState {
-    object Initial : FileScreenUiState()
-    data class FileContent(val name: String, val content: String) : FileScreenUiState()
-    data class DirectoryListing(val name: String, val children: List<File>) : FileScreenUiState()
-    data class Error(val message: String) : FileScreenUiState()
+sealed class FileContentState {
+    object Initial : FileContentState()
+    data class FileContent(val name: String, val content: String) : FileContentState()
+    data class DirectoryListing(val name: String, val children: List<File>) : FileContentState()
+    data class Error(val message: String) : FileContentState()
 }
 
-class FileDumpViewModel(application: Application) : BaseViewModel(application), HistoryHandler {
+class FileDumpViewModel(application: Application) :
+    BaseViewModel<FileContentState>(application, FileContentState.Initial),
+    HistoryHandler {
 
     private val tag = "FileDumpViewModel"
     private val fileDump = FileDump()
-    private val _uiState = MutableStateFlow<FileScreenUiState>(FileScreenUiState.Initial)
-    val uiState: StateFlow<FileScreenUiState> = _uiState.asStateFlow()
     private var currentFileToExport: File? = null
 
     // HistoryHandler implementation - initialized in init block to access viewModelScope
     private val historyHandler: HistoryHandler = DefaultHistoryHandler(
-        HISTORY_KEY.HISTORY_FILE_DATA_STORE_KEY,
+        HistoryKey.HISTORY_FILE_DATA_STORE_KEY,
         getApplication(),
         viewModelScope
     )
 
-    // Expose HistoryHandler interface methods
     override val history: StateFlow<List<Item>>
         get() = historyHandler.history
 
@@ -52,35 +49,33 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
         val fileInfo = fileDump.getFileInfo(filePath)
 
         when (fileInfo) {
-            is FileInfo.Error -> _uiState.value = FileScreenUiState.Error(fileInfo.error)
+            is FileInfo.Error -> updateContent(FileContentState.Error(fileInfo.error))
             is FileInfo.Success -> {
                 viewModelScope.launch(Dispatchers.IO) {
-                    // Add the path to history
-                    onHistoryUpdate(HistoryUpdate.Add(filePath))
-
                     val file = fileInfo.file
                     currentFileToExport = file // Store for export
 
-                    _uiState.value = when {
+                    val newContent = when {
                         file.isFile -> {
                             val content = try {
                                 file.readText()
                             } catch (e: Exception) {
                                 "Error reading file content: ${e.message}"
                             }
-                            FileScreenUiState.FileContent(file.name, content)
+                            FileContentState.FileContent(file.name, content)
                         }
 
                         file.isDirectory -> {
                             val children = file.listFiles()?.sorted()?.toList() ?: emptyList()
-                            FileScreenUiState.DirectoryListing(file.name, children)
+                            FileContentState.DirectoryListing(file.name, children)
                         }
 
                         else -> {
                             // This case should ideally not happen if file.exists() is true
-                            FileScreenUiState.Error("Unknown file type.")
+                            FileContentState.Error("Unknown file type.")
                         }
                     }
+                    updateContent(newContent)
                 }
             }
         }
@@ -99,9 +94,9 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
             }
 
             is Export.Request -> {
-                val error = _uiState.value is FileScreenUiState.Error
+                val error = _uiState.value.content is FileContentState.Error
                 if (error) {
-                    _uiState.value = FileScreenUiState.Error("No file loaded to export")
+                    updateContent(FileContentState.Error("No file loaded to export"))
                 }
                 super.onExport(Export.Request(!error))
             }
@@ -110,7 +105,7 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
 
     private fun downloadToLocal() {
         val sourceFile = currentFileToExport ?: run {
-            _uiState.value = FileScreenUiState.Error("No file selected for export")
+            updateContent(FileContentState.Error("No file selected for export"))
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -118,7 +113,7 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
 
             when (exportResult) {
                 is ExportResult.Error -> {
-                    _uiState.value = FileScreenUiState.Error(exportResult.error)
+                    updateContent(FileContentState.Error(exportResult.error))
                 }
 
                 is ExportResult.Success -> {
@@ -130,7 +125,7 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
 
     private fun shareToOtherDevice() {
         val sourceFile = currentFileToExport ?: run {
-            _uiState.value = FileScreenUiState.Error("No file selected for export")
+            updateContent(FileContentState.Error("No file selected for export"))
             return
         }
 
@@ -139,7 +134,7 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
 
             when (exportResult) {
                 is ExportResult.Error -> {
-                    _uiState.value = FileScreenUiState.Error(exportResult.error)
+                    updateContent(FileContentState.Error(exportResult.error))
                 }
 
                 is ExportResult.Success -> {
@@ -167,12 +162,13 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
                 }
             }
 
-            _uiState.value =
-                FileScreenUiState.Error("Downloaded $copiedCount file(s) to ${exportFolder.absolutePath}")
+            updateContent(
+                FileContentState.Error("Downloaded $copiedCount file(s) to ${exportFolder.absolutePath}")
+            )
             Log.d(tag, "Successfully copied $copiedCount files to Downloads")
         } catch (e: Exception) {
             Log.e(tag, "Error copying files to Downloads", e)
-            _uiState.value = FileScreenUiState.Error("Failed to download files: ${e.message}")
+            updateContent(FileContentState.Error("Failed to download files: ${e.message}"))
         }
     }
 
@@ -192,7 +188,7 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
             }
 
             if (uris.isEmpty()) {
-                _uiState.value = FileScreenUiState.Error("No files available to share")
+                updateContent(FileContentState.Error("No files available to share"))
                 return
             }
 
@@ -208,15 +204,15 @@ class FileDumpViewModel(application: Application) : BaseViewModel(application), 
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
-            _shareIntent.value = Intent.createChooser(intent, "Share files")
+            updateShareIntent(Intent.createChooser(intent, "Share files"))
             Log.d(tag, "Created share intent for ${uris.size} file(s)")
         } catch (e: Exception) {
             Log.e(tag, "Error creating share intent", e)
-            _uiState.value = FileScreenUiState.Error("Failed to create share intent: ${e.message}")
+            updateContent(FileContentState.Error("Failed to create share intent: ${e.message}"))
         }
     }
 
     fun onShareIntentHandled() {
-        _shareIntent.value = null
+        updateShareIntent(null)
     }
 }

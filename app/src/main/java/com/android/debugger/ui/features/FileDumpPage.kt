@@ -60,13 +60,11 @@ sealed class Event {
 fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
     val uiState by fileDumpViewModel.uiState.collectAsState()
     val history by fileDumpViewModel.history.collectAsState()
-    val showExportDialog by fileDumpViewModel.showExportDialog.collectAsState()
-    val shareIntent by fileDumpViewModel.shareIntent.collectAsState()
     val context = LocalContext.current
 
     // Handle share intent
-    LaunchedEffect(shareIntent) {
-        shareIntent?.let { intent ->
+    LaunchedEffect(uiState.shareIntent) {
+        uiState.shareIntent?.let { intent ->
             context.startActivity(intent)
             fileDumpViewModel.onShareIntentHandled()
         }
@@ -74,30 +72,34 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FileScreenContent(
-            uiState = uiState,
+            uiState = uiState.content,
             history = history,
             onEvent = { event ->
                 when (event) {
-                    is Event.LoadFile -> fileDumpViewModel.loadFile(event.path)
-                    is Event.ToggleFavorite -> fileDumpViewModel.onHistoryUpdate(
-                        HistoryUpdate.Favorite(
-                            event.itemName
+                    is Event.LoadFile -> {
+                        fileDumpViewModel.onHistoryUpdate(
+                            HistoryUpdate.Add(event.path)
                         )
+                        fileDumpViewModel.loadFile(event.path)
+                    }
+
+                    is Event.ToggleFavorite -> fileDumpViewModel.onHistoryUpdate(
+                        HistoryUpdate.Favorite(event.itemName)
                     )
 
                     is Event.DeleteItem -> fileDumpViewModel.onHistoryUpdate(
-                        HistoryUpdate.Remove(
-                            event.itemName
-                        )
+                        HistoryUpdate.Remove(event.itemName)
                     )
 
-                    is Event.ExportRequest -> fileDumpViewModel.onExport(Export.Request(true))
+                    is Event.ExportRequest -> fileDumpViewModel.onExport(
+                        Export.Request(true)
+                    )
                 }
             }
         )
 
         // Export dialog
-        if (showExportDialog) {
+        if (uiState.showExportDialog) {
             ExportDialog(
                 onDismiss = { fileDumpViewModel.onExport(Export.Request(false)) },
                 onDownloadToLocal = { fileDumpViewModel.onExport(Export.LocalDownload("Local")) },
@@ -109,7 +111,7 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
 
 @Composable
 fun FileScreenContent(
-    uiState: FileScreenUiState,
+    uiState: FileContentState,
     history: List<Item>,
     onEvent: (Event) -> Unit
 ) {
@@ -168,14 +170,14 @@ fun FileScreenContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
                     when (uiState) {
-                        is FileScreenUiState.Initial -> {
+                        is FileContentState.Initial -> {
                             Text(
                                 text = "Enter a file path and click Run.",
                                 modifier = Modifier.padding(16.dp)
                             )
                         }
 
-                        is FileScreenUiState.Error -> {
+                        is FileContentState.Error -> {
                             Text(
                                 text = uiState.message,
                                 color = MaterialTheme.colorScheme.error,
@@ -183,11 +185,11 @@ fun FileScreenContent(
                             )
                         }
 
-                        is FileScreenUiState.FileContent -> {
+                        is FileContentState.FileContent -> {
                             FileContentView(fileName = uiState.name, content = uiState.content)
                         }
 
-                        is FileScreenUiState.DirectoryListing -> {
+                        is FileContentState.DirectoryListing -> {
                             DirectoryListingView(
                                 dirName = uiState.name,
                                 children = uiState.children,
@@ -278,7 +280,7 @@ fun DirectoryItem(file: File, onClick: () -> Unit) {
 fun FilePathEditPreview() {
     DebuggerTheme {
         val children = listOf(File("/fake/dir"), File("/fake/file.txt"))
-        val state = FileScreenUiState.DirectoryListing("preview", children)
+        val state = FileContentState.DirectoryListing("preview", children)
         FileScreenContent(uiState = state, history = emptyList(), onEvent = {})
     }
 }

@@ -18,7 +18,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "hi
 @Serializable
 data class Item(val record: String, val isFavorite: Boolean = false)
 
-data object HISTORY_KEY {
+data object HistoryKey {
     const val HISTORY_FILE_DATA_STORE_KEY = "path_history_list_json"
     const val HISTORY_CMD_STORE_KEY = "cmd_history_list_json"
 }
