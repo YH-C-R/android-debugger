@@ -1,11 +1,8 @@
 package com.android.debugger.ui.features
 
 import android.app.Application
-import android.content.Intent
-import android.os.Environment
-import android.util.Log
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
+import com.android.debugger.develop.Export
 import com.android.debugger.develop.ExportResult
 import com.android.debugger.develop.FileDump
 import com.android.debugger.develop.FileInfo
@@ -27,8 +24,9 @@ class FileDumpViewModel(application: Application) :
     BaseViewModel<FileContentState>(application, FileContentState.Initial),
     HistoryHandler {
 
-    private val tag = "FileDumpViewModel"
+    protected val tag = "FileDumpViewModel"
     private val fileDump = FileDump()
+    private val export = Export()
     private var currentFileToExport: File? = null
 
     // HistoryHandler implementation - initialized in init block to access viewModelScope
@@ -75,144 +73,64 @@ class FileDumpViewModel(application: Application) :
                             FileContentState.Error("Unknown file type.")
                         }
                     }
+
+                    // Add to history only after successful load
+                    onHistoryUpdate(HistoryUpdate.Add(filePath))
                     updateContent(newContent)
                 }
             }
         }
     }
 
-    override fun onExport(exportAction: Export) {
+    override fun onExport(exportAction: ExportAction) {
         when (exportAction) {
-            is Export.LocalDownload -> {
-                super.onExport(exportAction)
-                downloadToLocal()
-            }
-
-            is Export.SharedDownload -> {
-                super.onExport(exportAction)
-                shareToOtherDevice()
-            }
-
-            is Export.Request -> {
-                val error = _uiState.value.content is FileContentState.Error
+            is ExportAction.Request -> {
+                val error = _uiState.value.content is FileContentState.Error || currentFileToExport == null
                 if (error) {
                     updateContent(FileContentState.Error("No file loaded to export"))
                 }
-                super.onExport(Export.Request(!error))
-            }
-        }
-    }
-
-    private fun downloadToLocal() {
-        val sourceFile = currentFileToExport ?: run {
-            updateContent(FileContentState.Error("No file selected for export"))
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            val exportResult = fileDump.collectFilesForExport(sourceFile)
-
-            when (exportResult) {
-                is ExportResult.Error -> {
-                    updateContent(FileContentState.Error(exportResult.error))
-                }
-
-                is ExportResult.Success -> {
-                    copyFilesToDownloads(exportResult.files)
-                }
-            }
-        }
-    }
-
-    private fun shareToOtherDevice() {
-        val sourceFile = currentFileToExport ?: run {
-            updateContent(FileContentState.Error("No file selected for export"))
-            return
-        }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            val exportResult = fileDump.collectFilesForExport(sourceFile)
-
-            when (exportResult) {
-                is ExportResult.Error -> {
-                    updateContent(FileContentState.Error(exportResult.error))
-                }
-
-                is ExportResult.Success -> {
-                    createShareIntent(exportResult.files)
-                }
-            }
-        }
-    }
-
-    private fun copyFilesToDownloads(files: List<File>) {
-        try {
-            val downloadsDir =
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val exportFolder = File(downloadsDir, "DebuggerExport_${System.currentTimeMillis()}")
-            exportFolder.mkdirs()
-
-            var copiedCount = 0
-            files.forEach { file ->
-                val destFile = File(exportFolder, file.name)
-                try {
-                    file.copyTo(destFile, overwrite = true)
-                    copiedCount++
-                } catch (e: Exception) {
-                    Log.e(tag, "Failed to copy file: ${file.name}", e)
-                }
+                super.onExport(ExportAction.Request(exportAction.show && !error))
             }
 
-            updateContent(
-                FileContentState.Error("Downloaded $copiedCount file(s) to ${exportFolder.absolutePath}")
-            )
-            Log.d(tag, "Successfully copied $copiedCount files to Downloads")
-        } catch (e: Exception) {
-            Log.e(tag, "Error copying files to Downloads", e)
-            updateContent(FileContentState.Error("Failed to download files: ${e.message}"))
-        }
-    }
-
-    private fun createShareIntent(files: List<File>) {
-        try {
-            val uris = files.mapNotNull { file ->
-                try {
-                    FileProvider.getUriForFile(
-                        getApplication(),
-                        "${getApplication<Application>().packageName}.fileprovider",
-                        file
-                    )
-                } catch (e: Exception) {
-                    Log.e(tag, "Failed to create URI for file: ${file.name}", e)
-                    null
-                }
-            }
-
-            if (uris.isEmpty()) {
-                updateContent(FileContentState.Error("No files available to share"))
-                return
-            }
-
-            val intent = Intent().apply {
-                if (uris.size == 1) {
-                    action = Intent.ACTION_SEND
-                    putExtra(Intent.EXTRA_STREAM, uris[0])
+            ExportAction.LocalDownload -> {
+                super.onExport(exportAction) // Close dialog
+                val file = currentFileToExport
+                if (file != null) {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        val result = export.downLoadToLocal(file)
+                        when (result) {
+                            is ExportResult.Success -> updateContent(
+                                FileContentState.Error("Downloaded: ${result.hint}")
+                            )
+                            is ExportResult.Error -> updateContent(
+                                FileContentState.Error(result.error)
+                            )
+                        }
+                    }
                 } else {
-                    action = Intent.ACTION_SEND_MULTIPLE
-                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                    updateContent(FileContentState.Error("No file selected for export"))
                 }
-                type = "*/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
-            updateShareIntent(Intent.createChooser(intent, "Share files"))
-            Log.d(tag, "Created share intent for ${uris.size} file(s)")
-        } catch (e: Exception) {
-            Log.e(tag, "Error creating share intent", e)
-            updateContent(FileContentState.Error("Failed to create share intent: ${e.message}"))
-        }
-    }
+            ExportAction.SharedOtherDevice -> {
+                super.onExport(exportAction) // Close dialog
+                val file = currentFileToExport
+                if (file != null) {
+                    export.shareByWifi()
+                } else {
+                    updateContent(FileContentState.Error("No file selected for export"))
+                }
+            }
 
-    fun onShareIntentHandled() {
-        updateShareIntent(null)
+            ExportAction.SharedCloud -> {
+                super.onExport(exportAction) // Close dialog
+                val file = currentFileToExport
+                if (file != null) {
+                    export.shareByCould()
+                } else {
+                    updateContent(FileContentState.Error("No file selected for export"))
+                }
+            }
+        }
     }
 }

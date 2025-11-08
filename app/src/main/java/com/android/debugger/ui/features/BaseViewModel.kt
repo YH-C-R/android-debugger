@@ -1,16 +1,16 @@
 package com.android.debugger.ui.features
 
 import android.app.Application
-import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-sealed class Export {
-    data class Request(val show: Boolean) : Export()
-    data class LocalDownload(val reason: String) : Export()
-    data class SharedDownload(val reason: String) : Export()
+sealed class ExportAction {
+    data class Request(val show: Boolean) : ExportAction()
+    object LocalDownload : ExportAction()
+    object SharedOtherDevice : ExportAction()
+    object SharedCloud : ExportAction()
 }
 
 /**
@@ -25,19 +25,19 @@ abstract class BaseViewModel<T>(
     application: Application,
     initialContent: T
 ) : AndroidViewModel(application) {
-
     // Common state management for all pages
     protected val _uiState = MutableStateFlow(PageUiState(content = initialContent))
     val uiState: StateFlow<PageUiState<T>> = _uiState.asStateFlow()
 
-    // Common export functionality - no duplication across pages!
-    open fun onExport(exportAction: Export) {
+    // Common export functionality - child classes override to add file handling
+    open fun onExport(exportAction: ExportAction) {
         when (exportAction) {
-            is Export.Request -> {
+            is ExportAction.Request -> {
                 _uiState.value = _uiState.value.copy(showExportDialog = exportAction.show)
             }
 
             else -> {
+                // Child ViewModels handle actual export with file
                 _uiState.value = _uiState.value.copy(showExportDialog = false)
             }
         }
@@ -46,13 +46,5 @@ abstract class BaseViewModel<T>(
     // Helper methods to avoid state mutation duplication
     protected fun updateContent(content: T) {
         _uiState.value = _uiState.value.copy(content = content)
-    }
-
-    protected fun updateShareIntent(intent: Intent?) {
-        _uiState.value = _uiState.value.copy(shareIntent = intent)
-    }
-
-    protected fun updateShowExportDialog(show: Boolean) {
-        _uiState.value = _uiState.value.copy(showExportDialog = show)
     }
 }
