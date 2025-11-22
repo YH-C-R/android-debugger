@@ -116,7 +116,11 @@ class FileDumpViewModel(application: Application) :
                 super.onExport(exportAction) // Close dialog
                 val file = currentFileToExport
                 if (file != null) {
-                    export.shareByWifi()
+                    viewModelScope.launch(Dispatchers.IO) {
+                        export.shareByWifi()
+                        // TODO: Implement WiFi Direct when ready
+                        updateContent(FileContentState.Error("WiFi sharing not yet implemented"))
+                    }
                 } else {
                     updateContent(FileContentState.Error("No file selected for export"))
                 }
@@ -126,7 +130,15 @@ class FileDumpViewModel(application: Application) :
                 super.onExport(exportAction) // Close dialog
                 val file = currentFileToExport
                 if (file != null) {
-                    export.shareByCould()
+                    val result = export.shareByCould(getApplication(), file)
+                    when (result) {
+                        is ExportResult.Success -> updateContent(
+                            FileContentState.Error("Cloud sharing: ${result.hint}")
+                        )
+                        is ExportResult.Error -> updateContent(
+                            FileContentState.Error(result.error)
+                        )
+                    }
                 } else {
                     updateContent(FileContentState.Error("No file selected for export"))
                 }

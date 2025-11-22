@@ -1,7 +1,11 @@
 package com.android.debugger.develop
 
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import android.os.Environment
 import android.util.Log
+import androidx.core.content.FileProvider
 import java.io.File
 
 sealed class ExportResult {
@@ -13,12 +17,52 @@ class Export {
 
     private val tag = "Export"
 
-    fun shareByCould() {
+    /**
+     * Share file to cloud storage using Android's share intent.
+     * Works with Google Drive, Dropbox, OneDrive, and any cloud app.
+     * No server needed - user chooses where to save.
+     */
+    fun shareByCould(context: Application, fileSource: File): ExportResult {
+        return try {
+            val uri = getFileUri(context, fileSource)
 
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "*/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Debugger Export: ${fileSource.name}")
+                putExtra(Intent.EXTRA_TEXT, "Exported from Debugger app")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            val chooser = Intent.createChooser(intent, "Save to Cloud Storage")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            context.startActivity(chooser)
+            Log.d(tag, "Launched cloud share for: ${fileSource.name}")
+
+            ExportResult.Success("Choose cloud storage app")
+        } catch (e: Exception) {
+            Log.e(tag, "Failed to share to cloud", e)
+            ExportResult.Error("Failed to share: ${e.message}")
+        }
     }
 
+    /**
+     * Share file via WiFi Direct or nearby devices.
+     * TODO: Implement WiFi Direct or Nearby Share
+     */
     fun shareByWifi() {
+        // TODO: Implement WiFi Direct or use Nearby Share API
+        Log.d(tag, "WiFi sharing not yet implemented")
+    }
 
+    private fun getFileUri(context: Application, file: File): Uri {
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
     }
 
     fun downLoadToLocal(fileSource: File): ExportResult {
