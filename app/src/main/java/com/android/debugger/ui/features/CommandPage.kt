@@ -1,5 +1,6 @@
 package com.android.debugger.ui.features
 
+import android.util.TypedValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,9 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
 import com.android.debugger.develop.Item
@@ -37,11 +39,11 @@ import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.component.OneFunctionBar
 import com.android.debugger.ui.theme.DebuggerTheme
 
-// Function definition
+// Function definition using resource IDs
 data class DebugFunction(
-    val name: String,
-    val firstButton: String,
-    val secondButton: String? = null,
+    val nameResId: Int,
+    val firstButtonResId: Int,
+    val secondButtonResId: Int? = null,
     val needsInput: Boolean = false
 )
 
@@ -71,14 +73,46 @@ fun CommandEdit(
     onExecute: () -> Unit,
     onHistoryUpdate: (HistoryUpdate) -> Unit
 ) {
-    // Available functions
+    // Dimension resources
+    val spacingMedium = dimensionResource(R.dimen.spacing_medium)
+    val spacingSmall = dimensionResource(R.dimen.spacing_small)
+
+    // Weight resources (float values)
+    val typedValue = TypedValue()
+    LocalContext.current.resources.getValue(R.dimen.weight_content_area, typedValue, true)
+    val weightHistoryOutput = typedValue.float
+    LocalContext.current.resources.getValue(R.dimen.weight_export_area, typedValue, true)
+    val weightExportArea = typedValue.float
+
+    // Available functions using resource IDs
     val availableFunctions = remember {
         listOf(
-            DebugFunction("Input Event", "Send", needsInput = true),
-            DebugFunction("Screenshot", "Capture"),
-            DebugFunction("System Property", "Set", "Get", needsInput = true),
-            DebugFunction("Content Provider", "Set", "Get", needsInput = true),
-            DebugFunction("Log", "Start", "Stop")
+            DebugFunction(
+                nameResId = R.string.function_input_event,
+                firstButtonResId = R.string.button_send,
+                needsInput = true
+            ),
+            DebugFunction(
+                nameResId = R.string.function_screenshot,
+                firstButtonResId = R.string.button_capture
+            ),
+            DebugFunction(
+                nameResId = R.string.function_system_property,
+                firstButtonResId = R.string.button_set,
+                secondButtonResId = R.string.button_get,
+                needsInput = true
+            ),
+            DebugFunction(
+                nameResId = R.string.function_content_provider,
+                firstButtonResId = R.string.button_set,
+                secondButtonResId = R.string.button_get,
+                needsInput = true
+            ),
+            DebugFunction(
+                nameResId = R.string.function_log,
+                firstButtonResId = R.string.button_start,
+                secondButtonResId = R.string.button_stop
+            )
         )
     }
 
@@ -117,7 +151,7 @@ fun CommandEdit(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(spacingMedium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card {
@@ -129,25 +163,26 @@ fun CommandEdit(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(spacingMedium))
 
         // Function Selector
         Card(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = spacingMedium, vertical = spacingSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedFunction?.name ?: "Select Function",
+                    text = selectedFunction?.let { stringResource(it.nameResId) }
+                        ?: stringResource(R.string.select_function),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { functionMenuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Select function"
+                        contentDescription = stringResource(R.string.select_function_hint)
                     )
                 }
             }
@@ -158,7 +193,7 @@ fun CommandEdit(
             ) {
                 availableFunctions.forEach { function ->
                     DropdownMenuItem(
-                        text = { Text(function.name) },
+                        text = { Text(stringResource(function.nameResId)) },
                         onClick = {
                             selectedFunction = function
                             functionMenuExpanded = false
@@ -170,39 +205,42 @@ fun CommandEdit(
 
         // Show selected function bar
         selectedFunction?.let { function ->
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(spacingMedium))
             Card(modifier = Modifier.fillMaxWidth()) {
                 OneFunctionBar(
-                    hint = function.name,
-                    firstBtnText = function.firstButton,
-                    secondBtnText = function.secondButton,
-                    onClick = { buttonText ->
-                        // Handle button click
-                        onExecute()
-                    },
+                    hintResId = function.nameResId,
+                    firstBtnTextResId = function.firstButtonResId,
+                    secondBtnTextResId = function.secondButtonResId,
+                    onClick = { onExecute() },
                     editContent = if (function.needsInput) commandText else null,
                     onEditChanged = if (function.needsInput) onCommandChange else null
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(spacingMedium))
 
-        // Section 2: History Output
+        // History Output
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.8f)
+                .weight(weightHistoryOutput)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
-                    when(uiState) {
-                        is CommandState.CommandContent -> {}
-                        is CommandState.Error -> {}
+                    when (uiState) {
+                        is CommandState.CommandContent -> {
+                            // TODO: Display command output
+                        }
+
+                        is CommandState.Error -> {
+                            // TODO: Display error message
+                        }
+
                         is CommandState.Initial -> {
                             Text(
-                                text = "Enter or Select required command",
-                                modifier = Modifier.padding(16.dp)
+                                text = stringResource(R.string.initial_command_message),
+                                modifier = Modifier.padding(spacingMedium)
                             )
                         }
                     }
@@ -210,11 +248,11 @@ fun CommandEdit(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.2F)
+                        .weight(weightExportArea)
                 ) {
                     ExportButton(
                         modifier = Modifier.align(Alignment.CenterEnd),
-                        onClick = { }
+                        onClick = { /* TODO: Implement export */ }
                     )
                 }
             }

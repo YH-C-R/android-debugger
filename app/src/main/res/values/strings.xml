@@ -11,4 +11,37 @@
     <string name="button_run">Run</string>
     <string name="edit_command_hint">Enter Command</string>
     <string name="edit_file_path_hint">Enter File Path</string>
+
+    <!-- Command Page -->
+    <string name="select_function">Select Function</string>
+    <string name="select_function_hint">Select function</string>
+    <string name="initial_command_message">Enter or Select required command</string>
+
+    <!-- Debug Functions -->
+    <string name="function_input_event">Input Event</string>
+    <string name="function_screenshot">Screenshot</string>
+    <string name="function_system_property">System Property</string>
+    <string name="function_content_provider">Content Provider</string>
+    <string name="function_log">Log</string>
+
+    <!-- Button Labels -->
+    <string name="button_send">Send</string>
+    <string name="button_capture">Capture</string>
+    <string name="button_set">Set</string>
+    <string name="button_get">Get</string>
+    <string name="button_start">Start</string>
+    <string name="button_stop">Stop</string>
+
+    <!-- File Dump Page -->
+    <string name="initial_file_message">Enter a file path and click Run.</string>
+    <string name="directory_empty">This directory is empty.</string>
+    <string name="content_desc_directory">Directory</string>
+    <string name="content_desc_file">File</string>
+    <string name="content_desc_qr_code">QR Code for download</string>
+
+    <!-- WiFi Sharing Dialog -->
+    <string name="wifi_sharing_title">📡 WiFi File Sharing</string>
+    <string name="wifi_sharing_instruction">Scan QR code or open this URL:</string>
+    <string name="wifi_sharing_warning">⚠️ Keep this screen open while downloading</string>
+    <string name="button_stop_sharing">Stop Sharing</string>
 </resources>

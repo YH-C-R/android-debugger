@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -219,20 +220,29 @@ fun EditBarMenu(item: Item, onFavorite: () -> Unit, onClear: () -> Unit, onSelec
 
 @Composable
 fun OneFunctionBar(
-    hint: String,
-    firstBtnText: String,
-    secondBtnText: String? = null,
+    hintResId: Int,
+    firstBtnTextResId: Int,
+    secondBtnTextResId: Int? = null,
     onClick: (String) -> Unit,
     editContent: String? = null,
     onEditChanged: ((String) -> Unit)? = null
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val buttonWidth = 70.dp  // Fixed width for consistent button size
+
+    // String resources
+    val hint = stringResource(hintResId)
+    val firstBtnText = stringResource(firstBtnTextResId)
+    val secondBtnText = secondBtnTextResId?.let { stringResource(it) }
+
+    // Dimension resources
+    val buttonWidth = dimensionResource(R.dimen.button_width_small)
+    val buttonHeight = dimensionResource(R.dimen.button_height_compact)
+    val spacing = dimensionResource(R.dimen.spacing_tiny)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 8.dp),
+            .padding(vertical = spacing, horizontal = spacing),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -262,7 +272,7 @@ fun OneFunctionBar(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(spacing))
         } else {
             // Show function name as text if no TextField
             Text(
@@ -272,15 +282,15 @@ fun OneFunctionBar(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
             OutlinedButton(
                 onClick = { onClick(firstBtnText) },
                 modifier = Modifier
                     .width(buttonWidth)
-                    .height(36.dp),
+                    .height(buttonHeight),
                 contentPadding = PaddingValues(
-                    horizontal = 8.dp,
-                    vertical = 4.dp
+                    horizontal = spacing,
+                    vertical = spacing
                 )
             ) {
                 Text(
@@ -294,10 +304,10 @@ fun OneFunctionBar(
                     onClick = { onClick(secondBtnText) },
                     modifier = Modifier
                         .width(buttonWidth)
-                        .height(36.dp),
+                        .height(buttonHeight),
                     contentPadding = PaddingValues(
-                        horizontal = 8.dp,
-                        vertical = 4.dp
+                        horizontal = spacing,
+                        vertical = spacing
                     )
                 ) {
                     Text(
@@ -314,11 +324,11 @@ fun OneFunctionBar(
 @Composable
 fun OneFunctionBarPreview() {
     OneFunctionBar(
-        "Function Name",
-        "Set",
-        "Get",
+        hintResId = R.string.function_system_property,
+        firstBtnTextResId = R.string.button_set,
+        secondBtnTextResId = R.string.button_get,
         onClick = {},
-        "text",
+        editContent = "test value",
         onEditChanged = {}
     )
 }

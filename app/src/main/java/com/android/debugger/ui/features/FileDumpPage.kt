@@ -1,8 +1,7 @@
 package com.android.debugger.ui.features
 
 import android.util.Log
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import android.util.TypedValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,12 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.debugger.R
 import com.android.debugger.develop.Item
@@ -48,12 +43,9 @@ import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.component.ExportDialog
+import com.android.debugger.ui.component.QRCodeDialog
 import com.android.debugger.ui.theme.DebuggerTheme
 import java.io.File
-
-
-private const val CONTENT_AREA_WEIGHT = 0.8f
-private const val EXPORT_AREA_WEIGHT = 0.2f
 
 sealed class Event {
     data class LoadFile(val path: String) : Event()
@@ -113,107 +105,21 @@ fun FileDumpScreen(fileDumpViewModel: FileDumpViewModel = viewModel()) {
 }
 
 @Composable
-fun QRCodeDialog(wifiShareData: WifiShareData, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "📡 WiFi File Sharing",
-                style = MaterialTheme.typography.headlineSmall
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // QR Code
-                Image(
-                    bitmap = wifiShareData.qrCode.asImageBitmap(),
-                    contentDescription = "QR Code for download",
-                    modifier = Modifier
-                        .size(250.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(8.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // File info
-                Text(
-                    text = wifiShareData.fileName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = formatFileSize(wifiShareData.fileSize),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Instructions
-                Text(
-                    text = "Scan QR code or open this URL:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // URL
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(4.dp)
-                ) {
-                    Text(
-                        text = wifiShareData.url,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "⚠️ Keep this screen open while downloading",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Stop Sharing")
-            }
-        }
-    )
-}
-
-private fun formatFileSize(bytes: Long): String {
-    return when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-        bytes < 1024 * 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
-        else -> "${bytes / (1024 * 1024 * 1024)} GB"
-    }
-}
-
-@Composable
 fun FileScreenContent(
     uiState: FileContentState,
     history: List<Item>,
     onEvent: (Event) -> Unit
 ) {
     var filePath by remember { mutableStateOf("") }
+    val spacingMedium = dimensionResource(R.dimen.spacing_medium)
+
+    // Weight resources (float values)
+    val typedValue = TypedValue()
+    val context = LocalContext.current
+    context.resources.getValue(R.dimen.weight_content_area, typedValue, true)
+    val weightContentArea = typedValue.float
+    context.resources.getValue(R.dimen.weight_export_area, typedValue, true)
+    val weightExportArea = typedValue.float
 
     // Remember the adapter, recreating only when dependencies (onEvent, history) change
     val editBarAdapter = remember(onEvent, history) {
@@ -246,7 +152,7 @@ fun FileScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(spacingMedium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card {
@@ -258,20 +164,20 @@ fun FileScreenContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(spacingMedium))
 
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(CONTENT_AREA_WEIGHT)
+                .weight(weightContentArea)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
                     when (uiState) {
                         is FileContentState.Initial -> {
                             Text(
-                                text = "Enter a file path and click Run.",
-                                modifier = Modifier.padding(16.dp)
+                                text = stringResource(R.string.initial_file_message),
+                                modifier = Modifier.padding(spacingMedium)
                             )
                         }
 
@@ -279,7 +185,7 @@ fun FileScreenContent(
                             Text(
                                 text = uiState.message,
                                 color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(16.dp)
+                                modifier = Modifier.padding(spacingMedium)
                             )
                         }
 
@@ -305,7 +211,7 @@ fun FileScreenContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(EXPORT_AREA_WEIGHT)
+                        .weight(weightExportArea)
                 ) {
                     ExportButton(
                         modifier = Modifier.align(Alignment.CenterEnd),
@@ -313,20 +219,22 @@ fun FileScreenContent(
                     )
                 }
             }
-
         }
     }
 }
 
 @Composable
 fun FileContentView(fileName: String, content: String) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    val spacingMedium = dimensionResource(R.dimen.spacing_medium)
+    val spacingSmall = dimensionResource(R.dimen.spacing_small)
+
+    Column(modifier = Modifier.padding(spacingMedium)) {
         Text(
             text = fileName,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(spacingSmall))
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             Text(text = content, style = MaterialTheme.typography.bodyMedium)
         }
@@ -335,18 +243,21 @@ fun FileContentView(fileName: String, content: String) {
 
 @Composable
 fun DirectoryListingView(dirName: String, children: List<File>, onFileClick: (String) -> Unit) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    val spacingMedium = dimensionResource(R.dimen.spacing_medium)
+    val spacingSmall = dimensionResource(R.dimen.spacing_small)
+
+    Column(modifier = Modifier.padding(spacingMedium)) {
         Text(
             text = dirName,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(spacingSmall))
         LazyColumn {
             if (children.isEmpty()) {
                 item {
                     Text(
-                        text = "This directory is empty.",
+                        text = stringResource(R.string.directory_empty),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -360,19 +271,24 @@ fun DirectoryListingView(dirName: String, children: List<File>, onFileClick: (St
 
 @Composable
 fun DirectoryItem(file: File, onClick: () -> Unit) {
+    val iconSize = dimensionResource(R.dimen.icon_size_standard)
+    val spacingSmall = dimensionResource(R.dimen.spacing_small)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = spacingSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = if (file.isDirectory) Icons.Default.ArrowDropDown else Icons.Default.Check,
-            contentDescription = if (file.isDirectory) "Directory" else "File",
-            modifier = Modifier.size(24.dp)
+            contentDescription = if (file.isDirectory) stringResource(R.string.content_desc_directory) else stringResource(
+                R.string.content_desc_file
+            ),
+            modifier = Modifier.size(iconSize)
         )
-        Spacer(modifier = Modifier.size(8.dp))
+        Spacer(modifier = Modifier.size(spacingSmall))
         Text(text = file.name, style = MaterialTheme.typography.bodyMedium)
     }
 }
