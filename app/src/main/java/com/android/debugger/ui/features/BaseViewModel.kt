@@ -47,4 +47,8 @@ abstract class BaseViewModel<T>(
     protected fun updateContent(content: T) {
         _uiState.value = _uiState.value.copy(content = content)
     }
+
+    protected fun updateWifiShareInfo(wifiShareData: WifiShareData?) {
+        _uiState.value = _uiState.value.copy(wifiShareInfo = wifiShareData)
+    }
 }

@@ -16,6 +16,7 @@ sealed class ExportResult {
 class Export {
 
     private val tag = "Export"
+    private var wifiServer: WifiFileServer? = null
 
     /**
      * Share file to cloud storage using Android's share intent.
@@ -49,12 +50,35 @@ class Export {
     }
 
     /**
-     * Share file via WiFi Direct or nearby devices.
-     * TODO: Implement WiFi Direct or Nearby Share
+     * Share file via WiFi using HTTP server and QR code.
+     * Returns WifiShareInfo with QR code and download URL.
      */
-    fun shareByWifi() {
-        // TODO: Implement WiFi Direct or use Nearby Share API
-        Log.d(tag, "WiFi sharing not yet implemented")
+    fun shareByWifi(context: Application, fileSource: File): WifiShareInfo {
+        return try {
+            // Stop any existing server
+            wifiServer?.stopSharing()
+
+            // Create and start new server
+            val server = WifiFileServer(context)
+            wifiServer = server
+
+            val shareInfo = server.startSharing(fileSource)
+            Log.d(tag, "WiFi sharing started for: ${fileSource.name}")
+
+            shareInfo
+        } catch (e: Exception) {
+            Log.e(tag, "Failed to start WiFi sharing", e)
+            WifiShareInfo.Error("Failed to start WiFi sharing: ${e.message}")
+        }
+    }
+
+    /**
+     * Stop WiFi sharing server
+     */
+    fun stopWifiSharing() {
+        wifiServer?.stopSharing()
+        wifiServer = null
+        Log.d(tag, "WiFi sharing stopped")
     }
 
     private fun getFileUri(context: Application, file: File): Uri {

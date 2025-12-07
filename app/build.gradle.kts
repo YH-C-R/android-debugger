@@ -61,8 +61,14 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    // app/build.gradle.kts
+    // DataStore and Serialization
     implementation("androidx.datastore:datastore-preferences:1.1.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3") // <-- ADD THIS
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+
+    // HTTP Server for WiFi file sharing
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+
+    // QR Code generation
+    implementation("com.google.zxing:core:3.5.3")
 }
 

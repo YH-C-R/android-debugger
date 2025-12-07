@@ -8,6 +8,7 @@ import com.android.debugger.develop.FileDump
 import com.android.debugger.develop.FileInfo
 import com.android.debugger.develop.HistoryKey
 import com.android.debugger.develop.Item
+import com.android.debugger.develop.WifiShareInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -85,7 +86,8 @@ class FileDumpViewModel(application: Application) :
     override fun onExport(exportAction: ExportAction) {
         when (exportAction) {
             is ExportAction.Request -> {
-                val error = _uiState.value.content is FileContentState.Error || currentFileToExport == null
+                val error =
+                    _uiState.value.content is FileContentState.Error || currentFileToExport == null
                 if (error) {
                     updateContent(FileContentState.Error("No file loaded to export"))
                 }
@@ -102,6 +104,7 @@ class FileDumpViewModel(application: Application) :
                             is ExportResult.Success -> updateContent(
                                 FileContentState.Error("Downloaded: ${result.hint}")
                             )
+
                             is ExportResult.Error -> updateContent(
                                 FileContentState.Error(result.error)
                             )
@@ -116,10 +119,22 @@ class FileDumpViewModel(application: Application) :
                 super.onExport(exportAction) // Close dialog
                 val file = currentFileToExport
                 if (file != null) {
-                    viewModelScope.launch(Dispatchers.IO) {
-                        export.shareByWifi()
-                        // TODO: Implement WiFi Direct when ready
-                        updateContent(FileContentState.Error("WiFi sharing not yet implemented"))
+                    val shareInfo = export.shareByWifi(getApplication(), file)
+                    when (shareInfo) {
+                        is WifiShareInfo.Success -> {
+                            // Update state with WiFi share info (shows QR code dialog)
+                            updateWifiShareInfo(
+                                WifiShareData(
+                                    qrCode = shareInfo.qrCode,
+                                    url = shareInfo.url,
+                                    fileName = shareInfo.fileName,
+                                    fileSize = shareInfo.fileSize
+                                )
+                            )
+                        }
+                        is WifiShareInfo.Error -> {
+                            updateContent(FileContentState.Error(shareInfo.message))
+                        }
                     }
                 } else {
                     updateContent(FileContentState.Error("No file selected for export"))
@@ -135,6 +150,7 @@ class FileDumpViewModel(application: Application) :
                         is ExportResult.Success -> updateContent(
                             FileContentState.Error("Cloud sharing: ${result.hint}")
                         )
+
                         is ExportResult.Error -> updateContent(
                             FileContentState.Error(result.error)
                         )
@@ -144,5 +160,13 @@ class FileDumpViewModel(application: Application) :
                 }
             }
         }
+    }
+
+    /**
+     * Stop WiFi sharing and close the QR code dialog
+     */
+    fun stopWifiSharing() {
+        export.stopWifiSharing()
+        updateWifiShareInfo(null)  // Clear WiFi share state (closes dialog)
     }
 }
