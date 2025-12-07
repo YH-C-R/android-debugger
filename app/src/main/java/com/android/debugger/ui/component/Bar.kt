@@ -2,9 +2,11 @@ package com.android.debugger.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,6 +23,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -210,5 +214,111 @@ fun EditBarMenu(item: Item, onFavorite: () -> Unit, onClear: () -> Unit, onSelec
             }
         },
         onClick = onSelected
+    )
+}
+
+@Composable
+fun OneFunctionBar(
+    hint: String,
+    firstBtnText: String,
+    secondBtnText: String? = null,
+    onClick: (String) -> Unit,
+    editContent: String? = null,
+    onEditChanged: ((String) -> Unit)? = null
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val buttonWidth = 70.dp  // Fixed width for consistent button size
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp, horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Show TextField only if editContent is provided
+        if (editContent != null && onEditChanged != null) {
+            TextField(
+                value = editContent,
+                onValueChange = { onEditChanged(it) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(hint, style = MaterialTheme.typography.bodyMedium) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Black,
+                    unfocusedIndicatorColor = Color.LightGray,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrect = false,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        keyboardController?.hide()
+                    }
+                ),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        } else {
+            // Show function name as text if no TextField
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(
+                onClick = { onClick(firstBtnText) },
+                modifier = Modifier
+                    .width(buttonWidth)
+                    .height(36.dp),
+                contentPadding = PaddingValues(
+                    horizontal = 8.dp,
+                    vertical = 4.dp
+                )
+            ) {
+                Text(
+                    text = firstBtnText,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+            // Show second button only if secondBtnText is provided
+            if (secondBtnText != null) {
+                OutlinedButton(
+                    onClick = { onClick(secondBtnText) },
+                    modifier = Modifier
+                        .width(buttonWidth)
+                        .height(36.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 8.dp,
+                        vertical = 4.dp
+                    )
+                ) {
+                    Text(
+                        text = secondBtnText,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(backgroundColor = 0xFFDEEFF8)
+@Composable
+fun OneFunctionBarPreview() {
+    OneFunctionBar(
+        "Function Name",
+        "Set",
+        "Get",
+        onClick = {},
+        "text",
+        onEditChanged = {}
     )
 }
