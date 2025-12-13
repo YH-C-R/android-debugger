@@ -27,11 +27,29 @@ import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
 import com.android.debugger.ui.theme.DebuggerTheme
+import com.android.debugger.util.PermissionHelper
 
 class MainActivity : ComponentActivity() {
+    private lateinit var permissionHelper: PermissionHelper
+
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Initialize permission helper
+        permissionHelper = PermissionHelper(this)
+
+        // Request storage permissions if not granted
+        if (!permissionHelper.hasStoragePermission()) {
+            permissionHelper.requestStoragePermission { granted ->
+                if (granted) {
+                    // Permissions granted, continue with app
+                } else {
+                    // Permissions denied, show message or handle accordingly
+                }
+            }
+        }
+
         FileDump.createFakeFile(this, "test.txt")
         FileDump.createFakeFile(this, "test2.txt")
         val version = try {
