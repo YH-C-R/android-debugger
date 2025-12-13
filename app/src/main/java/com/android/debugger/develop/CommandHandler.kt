@@ -1,6 +1,8 @@
 package com.android.debugger.develop
 
+import android.content.Context
 import android.os.Environment
+import android.provider.Settings
 import android.util.Log
 import java.io.BufferedReader
 import java.io.File
@@ -81,13 +83,31 @@ class CommandHandler {
 
     /**
      * Set a system property value
+     * Note: Requires ROOT access. Will fail on non-rooted devices.
      * @param key The property key
      * @param value The value to set
      */
-    fun setSystemProperty(key: String, value: String): CommandResult {
-        val command = "setprop $key $value"
-        Log.d(tag, "Setting system property: $key = $value")
-        return runShellCommand(command)
+    fun setSystemProperty(context: Context, key: String, value: String): CommandResult {
+        // Try with root first
+        val rootCommand = "su -c \"setprop $key $value\""
+        Log.d(tag, "Attempting to set system property with root: $key = $value")
+
+        val result = runShellCommand(rootCommand)
+
+        return when (result) {
+            is CommandResult.Success -> {
+                Log.i(tag, "System property set successfully (root)")
+                CommandResult.Success("Property set: $key = $value")
+            }
+            is CommandResult.Error -> {
+                Log.e(tag, "Failed to set system property. Device may not be rooted.")
+                CommandResult.Error(
+                    "Failed to set property. This requires root access.\n" +
+                    "Error: ${result.error}",
+                    result.output
+                )
+            }
+        }
     }
 
     /**
@@ -99,7 +119,8 @@ class CommandHandler {
             stopSavingLog()
 
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val downloadsDir =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val logFile = File(downloadsDir, "debugger_log_$timestamp.txt")
 
             val command = "logcat -v time > ${logFile.absolutePath}"
@@ -129,7 +150,8 @@ class CommandHandler {
     fun takeScreenShot(): File? {
         return try {
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val downloadsDir =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val screenshotFile = File(downloadsDir, "screenshot_$timestamp.png")
 
             // Take screenshot using screencap command
@@ -146,6 +168,7 @@ class CommandHandler {
                         null
                     }
                 }
+
                 is CommandResult.Error -> {
                     Log.e(tag, "Screenshot failed: ${result.error}")
                     null

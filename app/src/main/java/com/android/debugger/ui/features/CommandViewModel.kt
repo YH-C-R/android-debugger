@@ -23,7 +23,7 @@ class CommandViewModel(application: Application) :
     private val _command = mutableStateOf("")
     val command: State<String> = _command
 
-    // For system property and content provider
+    // For system property
     private val _propertyKey = mutableStateOf("")
     val propertyKey: State<String> = _propertyKey
 
@@ -80,8 +80,14 @@ class CommandViewModel(application: Application) :
             val key = _propertyKey.value
             val value = _propertyValue.value
             if (key.isNotEmpty()) {
-                val result = cmdHandler.setSystemProperty(key, value)
-                // TODO: Update UI with result
+                when (val result = cmdHandler.setSystemProperty(getApplication(), key, value)) {
+                    is com.android.debugger.develop.CommandResult.Success -> {
+                        showError("✓ ${result.output}")
+                    }
+                    is com.android.debugger.develop.CommandResult.Error -> {
+                        showError("✗ ${result.error}")
+                    }
+                }
             } else {
                 showError("Property key cannot be empty")
             }
@@ -92,8 +98,16 @@ class CommandViewModel(application: Application) :
         viewModelScope.launch(Dispatchers.IO) {
             val key = _propertyKey.value
             if (key.isNotEmpty()) {
-                val result = cmdHandler.getSystemProperty(key)
-                // TODO: Update UI with result
+                when (val result = cmdHandler.getSystemProperty(key)) {
+                    is com.android.debugger.develop.CommandResult.Success -> {
+                        val propertyValue = result.output.trim()
+                        _propertyValue.value = propertyValue
+                        showError("✓ Property value: $propertyValue")
+                    }
+                    is com.android.debugger.develop.CommandResult.Error -> {
+                        showError("✗ ${result.error}")
+                    }
+                }
             } else {
                 showError("Property key cannot be empty")
             }

@@ -107,14 +107,6 @@ fun CommandEdit(
                 valueHintResId = R.string.hint_property_value
             ),
             DebugFunction(
-                type = FunctionType.DUAL_INPUT,
-                nameResId = R.string.function_content_provider,
-                firstButtonResId = R.string.button_set,
-                secondButtonResId = R.string.button_get,
-                keyHintResId = R.string.hint_content_provider_key,
-                valueHintResId = R.string.hint_content_provider_value
-            ),
-            DebugFunction(
                 type = FunctionType.SIMPLE_BUTTON,
                 nameResId = R.string.function_log,
                 firstButtonResId = R.string.button_start,
