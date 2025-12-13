@@ -2,13 +2,10 @@ package com.android.debugger.ui.features
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.android.debugger.develop.Export
-import com.android.debugger.develop.ExportResult
 import com.android.debugger.develop.FileDump
 import com.android.debugger.develop.FileInfo
 import com.android.debugger.develop.HistoryKey
 import com.android.debugger.develop.Item
-import com.android.debugger.develop.WifiShareInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -25,12 +22,9 @@ class FileDumpViewModel(application: Application) :
     BaseViewModel<FileContentState>(application, FileContentState.Initial),
     HistoryHandler {
 
-    protected val tag = "FileDumpViewModel"
     private val fileDump = FileDump()
-    private val export = Export()
     private var currentFileToExport: File? = null
 
-    // HistoryHandler implementation - initialized in init block to access viewModelScope
     private val historyHandler: HistoryHandler = DefaultHistoryHandler(
         HistoryKey.HISTORY_FILE_DATA_STORE_KEY,
         getApplication(),
@@ -42,6 +36,12 @@ class FileDumpViewModel(application: Application) :
 
     override fun onHistoryUpdate(update: HistoryUpdate) {
         historyHandler.onHistoryUpdate(update)
+    }
+
+    override fun getExportableFile(): File? = currentFileToExport
+
+    override fun showError(message: String) {
+        updateContent(FileContentState.Error(message))
     }
 
     fun loadFile(filePath: String) {
@@ -70,12 +70,10 @@ class FileDumpViewModel(application: Application) :
                         }
 
                         else -> {
-                            // This case should ideally not happen if file.exists() is true
                             FileContentState.Error("Unknown file type.")
                         }
                     }
 
-                    // Add to history only after successful load
                     onHistoryUpdate(HistoryUpdate.Add(filePath))
                     updateContent(newContent)
                 }
@@ -83,90 +81,4 @@ class FileDumpViewModel(application: Application) :
         }
     }
 
-    override fun onExport(exportAction: ExportAction) {
-        when (exportAction) {
-            is ExportAction.Request -> {
-                val error =
-                    _uiState.value.content is FileContentState.Error || currentFileToExport == null
-                if (error) {
-                    updateContent(FileContentState.Error("No file loaded to export"))
-                }
-                super.onExport(ExportAction.Request(exportAction.show && !error))
-            }
-
-            ExportAction.LocalDownload -> {
-                super.onExport(exportAction) // Close dialog
-                val file = currentFileToExport
-                if (file != null) {
-                    viewModelScope.launch(Dispatchers.IO) {
-                        val result = export.downLoadToLocal(file)
-                        when (result) {
-                            is ExportResult.Success -> updateContent(
-                                FileContentState.Error("Downloaded: ${result.hint}")
-                            )
-
-                            is ExportResult.Error -> updateContent(
-                                FileContentState.Error(result.error)
-                            )
-                        }
-                    }
-                } else {
-                    updateContent(FileContentState.Error("No file selected for export"))
-                }
-            }
-
-            ExportAction.SharedOtherDevice -> {
-                super.onExport(exportAction) // Close dialog
-                val file = currentFileToExport
-                if (file != null) {
-                    val shareInfo = export.shareByWifi(getApplication(), file)
-                    when (shareInfo) {
-                        is WifiShareInfo.Success -> {
-                            // Update state with WiFi share info (shows QR code dialog)
-                            updateWifiShareInfo(
-                                WifiShareData(
-                                    qrCode = shareInfo.qrCode,
-                                    url = shareInfo.url,
-                                    fileName = shareInfo.fileName,
-                                    fileSize = shareInfo.fileSize
-                                )
-                            )
-                        }
-                        is WifiShareInfo.Error -> {
-                            updateContent(FileContentState.Error(shareInfo.message))
-                        }
-                    }
-                } else {
-                    updateContent(FileContentState.Error("No file selected for export"))
-                }
-            }
-
-            ExportAction.SharedCloud -> {
-                super.onExport(exportAction) // Close dialog
-                val file = currentFileToExport
-                if (file != null) {
-                    val result = export.shareByCould(getApplication(), file)
-                    when (result) {
-                        is ExportResult.Success -> updateContent(
-                            FileContentState.Error("Cloud sharing: ${result.hint}")
-                        )
-
-                        is ExportResult.Error -> updateContent(
-                            FileContentState.Error(result.error)
-                        )
-                    }
-                } else {
-                    updateContent(FileContentState.Error("No file selected for export"))
-                }
-            }
-        }
-    }
-
-    /**
-     * Stop WiFi sharing and close the QR code dialog
-     */
-    fun stopWifiSharing() {
-        export.stopWifiSharing()
-        updateWifiShareInfo(null)  // Clear WiFi share state (closes dialog)
-    }
 }

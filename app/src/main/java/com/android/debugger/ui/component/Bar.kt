@@ -320,6 +320,136 @@ fun OneFunctionBar(
     }
 }
 
+@Composable
+fun SystemPropertyBar(
+    keyHintResId: Int,
+    valueHintResId: Int,
+    setBtnTextResId: Int,
+    getBtnTextResId: Int,
+    keyValue: String,
+    propertyValue: String,
+    onKeyChanged: (String) -> Unit,
+    onValueChanged: (String) -> Unit,
+    onSetClick: () -> Unit,
+    onGetClick: () -> Unit
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // String resources
+    val keyHint = stringResource(keyHintResId)
+    val valueHint = stringResource(valueHintResId)
+    val setButtonText = stringResource(setBtnTextResId)
+    val getButtonText = stringResource(getBtnTextResId)
+
+    // Dimension resources
+    val buttonWidth = dimensionResource(R.dimen.button_width_small)
+    val buttonHeight = dimensionResource(R.dimen.button_height_compact)
+    val spacing = dimensionResource(R.dimen.spacing_tiny)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = spacing, horizontal = spacing),
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        // First row: Key input + Get button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextField(
+                value = keyValue,
+                onValueChange = onKeyChanged,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(keyHint, style = MaterialTheme.typography.bodyMedium) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Black,
+                    unfocusedIndicatorColor = Color.LightGray,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrect = false,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = {
+                        // Move focus to value field
+                    }
+                ),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.width(spacing))
+            OutlinedButton(
+                onClick = onGetClick,
+                modifier = Modifier
+                    .width(buttonWidth)
+                    .height(buttonHeight),
+                contentPadding = PaddingValues(
+                    horizontal = spacing,
+                    vertical = spacing
+                )
+            ) {
+                Text(
+                    text = getButtonText,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        // Second row: Value input + Set button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextField(
+                value = propertyValue,
+                onValueChange = onValueChanged,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(valueHint, style = MaterialTheme.typography.bodyMedium) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Black,
+                    unfocusedIndicatorColor = Color.LightGray,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrect = false,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        keyboardController?.hide()
+                    }
+                ),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.width(spacing))
+            OutlinedButton(
+                onClick = onSetClick,
+                modifier = Modifier
+                    .width(buttonWidth)
+                    .height(buttonHeight),
+                contentPadding = PaddingValues(
+                    horizontal = spacing,
+                    vertical = spacing
+                )
+            ) {
+                Text(
+                    text = setButtonText,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
 @Preview(backgroundColor = 0xFFDEEFF8)
 @Composable
 fun OneFunctionBarPreview() {

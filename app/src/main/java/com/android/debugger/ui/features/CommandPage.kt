@@ -37,14 +37,23 @@ import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
 import com.android.debugger.ui.component.OneFunctionBar
+import com.android.debugger.ui.component.SystemPropertyBar
 import com.android.debugger.ui.theme.DebuggerTheme
 
-// Function definition using resource IDs
+// Function types
+enum class FunctionType {
+    SIMPLE_BUTTON,
+    SINGLE_INPUT,
+    DUAL_INPUT
+}
+
 data class DebugFunction(
+    val type: FunctionType,
     val nameResId: Int,
     val firstButtonResId: Int,
     val secondButtonResId: Int? = null,
-    val needsInput: Boolean = false
+    val keyHintResId: Int? = null,
+    val valueHintResId: Int? = null
 )
 
 @Composable
@@ -54,61 +63,59 @@ fun CommandScreen(commandViewModel: CommandViewModel = viewModel()) {
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CommandEdit(
+            viewModel = commandViewModel,
             uiState = uiState.content,
-            history = history,
-            commandText = commandViewModel.command.value,
-            onCommandChange = { commandViewModel.updateCommand(it) },
-            onExecute = { commandViewModel.executeCommand() },
-            onHistoryUpdate = { commandViewModel.onHistoryUpdate(it) }
+            history = history
         )
     }
 }
 
 @Composable
 fun CommandEdit(
+    viewModel: CommandViewModel,
     uiState: CommandState,
-    history: List<Item>,
-    commandText: String,
-    onCommandChange: (String) -> Unit,
-    onExecute: () -> Unit,
-    onHistoryUpdate: (HistoryUpdate) -> Unit
+    history: List<Item>
 ) {
     // Dimension resources
     val spacingMedium = dimensionResource(R.dimen.spacing_medium)
     val spacingSmall = dimensionResource(R.dimen.spacing_small)
 
-    // Weight resources (float values)
     val typedValue = TypedValue()
     LocalContext.current.resources.getValue(R.dimen.weight_content_area, typedValue, true)
     val weightHistoryOutput = typedValue.float
     LocalContext.current.resources.getValue(R.dimen.weight_export_area, typedValue, true)
     val weightExportArea = typedValue.float
 
-    // Available functions using resource IDs
     val availableFunctions = remember {
         listOf(
             DebugFunction(
+                type = FunctionType.SINGLE_INPUT,
                 nameResId = R.string.function_input_event,
-                firstButtonResId = R.string.button_send,
-                needsInput = true
+                firstButtonResId = R.string.button_send
             ),
             DebugFunction(
+                type = FunctionType.SIMPLE_BUTTON,
                 nameResId = R.string.function_screenshot,
                 firstButtonResId = R.string.button_capture
             ),
             DebugFunction(
+                type = FunctionType.DUAL_INPUT,
                 nameResId = R.string.function_system_property,
                 firstButtonResId = R.string.button_set,
                 secondButtonResId = R.string.button_get,
-                needsInput = true
+                keyHintResId = R.string.hint_property_key,
+                valueHintResId = R.string.hint_property_value
             ),
             DebugFunction(
+                type = FunctionType.DUAL_INPUT,
                 nameResId = R.string.function_content_provider,
                 firstButtonResId = R.string.button_set,
                 secondButtonResId = R.string.button_get,
-                needsInput = true
+                keyHintResId = R.string.hint_content_provider_key,
+                valueHintResId = R.string.hint_content_provider_value
             ),
             DebugFunction(
+                type = FunctionType.SIMPLE_BUTTON,
                 nameResId = R.string.function_log,
                 firstButtonResId = R.string.button_start,
                 secondButtonResId = R.string.button_stop
@@ -116,30 +123,29 @@ fun CommandEdit(
         )
     }
 
-    // Selected function state
     var selectedFunction by remember { mutableStateOf<DebugFunction?>(null) }
     var functionMenuExpanded by remember { mutableStateOf(false) }
 
-    val editBarAdapter = remember(history, onCommandChange, onExecute, onHistoryUpdate) {
+    val editBarAdapter = remember(history, viewModel) {
         object : EditBarActions {
             override fun onEditChanged(newText: String) {
-                onCommandChange(newText)
+                viewModel.updateCommand(newText)
             }
 
             override fun onRunClick() {
-                onExecute()
+                viewModel.executeCommand()
             }
 
             override fun onMenuItemDeleted(item: Item) {
-                onHistoryUpdate(HistoryUpdate.Remove(item.record))
+                viewModel.onHistoryUpdate(HistoryUpdate.Remove(item.record))
             }
 
             override fun onMenuItemSelected(item: Item) {
-                onCommandChange(item.record)
+                viewModel.updateCommand(item.record)
             }
 
             override fun onMenuItemFavorite(item: Item) {
-                onHistoryUpdate(HistoryUpdate.Favorite(item.record))
+                viewModel.onHistoryUpdate(HistoryUpdate.Favorite(item.record))
             }
 
             override fun getMenuItem(): List<Item> {
@@ -157,7 +163,7 @@ fun CommandEdit(
         Card {
             EditBar(
                 hint = stringResource(R.string.edit_command_hint),
-                editContent = commandText,
+                editContent = viewModel.command.value,
                 editBarActions = editBarAdapter,
                 Modifier.fillMaxWidth()
             )
@@ -203,18 +209,60 @@ fun CommandEdit(
             }
         }
 
-        // Show selected function bar
+        // Show selected function bar based on type
         selectedFunction?.let { function ->
             Spacer(modifier = Modifier.height(spacingMedium))
             Card(modifier = Modifier.fillMaxWidth()) {
-                OneFunctionBar(
-                    hintResId = function.nameResId,
-                    firstBtnTextResId = function.firstButtonResId,
-                    secondBtnTextResId = function.secondButtonResId,
-                    onClick = { onExecute() },
-                    editContent = if (function.needsInput) commandText else null,
-                    onEditChanged = if (function.needsInput) onCommandChange else null
-                )
+                when (function.type) {
+                    FunctionType.SIMPLE_BUTTON -> {
+                        // Determine which function this is
+                        val isScreenshot = function.nameResId == R.string.function_screenshot
+                        val isLog = function.nameResId == R.string.function_log
+                        val startButtonText = stringResource(R.string.button_start)
+
+                        OneFunctionBar(
+                            hintResId = function.nameResId,
+                            firstBtnTextResId = function.firstButtonResId,
+                            secondBtnTextResId = function.secondButtonResId,
+                            onClick = { buttonText ->
+                                when {
+                                    isScreenshot -> viewModel.takeScreenshot()
+                                    isLog -> {
+                                        if (buttonText == startButtonText) {
+                                            viewModel.startLogging()
+                                        } else {
+                                            viewModel.stopLogging()
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    FunctionType.SINGLE_INPUT -> {
+                        OneFunctionBar(
+                            hintResId = function.nameResId,
+                            firstBtnTextResId = function.firstButtonResId,
+                            secondBtnTextResId = function.secondButtonResId,
+                            onClick = { viewModel.executeCommand() },
+                            editContent = viewModel.command.value,
+                            onEditChanged = { viewModel.updateCommand(it) }
+                        )
+                    }
+                    FunctionType.DUAL_INPUT -> {
+                        SystemPropertyBar(
+                            keyHintResId = function.keyHintResId!!,
+                            valueHintResId = function.valueHintResId!!,
+                            setBtnTextResId = function.firstButtonResId,
+                            getBtnTextResId = function.secondButtonResId!!,
+                            keyValue = viewModel.propertyKey.value,
+                            propertyValue = viewModel.propertyValue.value,
+                            onKeyChanged = { viewModel.updatePropertyKey(it) },
+                            onValueChanged = { viewModel.updatePropertyValue(it) },
+                            onSetClick = { viewModel.setSystemProperty() },
+                            onGetClick = { viewModel.getSystemProperty() }
+                        )
+                    }
+                }
             }
         }
 
@@ -264,13 +312,6 @@ fun CommandEdit(
 @Composable
 fun Command() {
     DebuggerTheme {
-        CommandEdit(
-            uiState = CommandState.Initial,
-            history = emptyList(),
-            commandText = "",
-            onCommandChange = {},
-            onExecute = {},
-            onHistoryUpdate = {}
-        )
+        CommandScreen()
     }
 }

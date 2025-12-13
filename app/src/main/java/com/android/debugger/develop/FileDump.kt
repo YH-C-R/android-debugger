@@ -5,15 +5,12 @@ import android.util.Log
 import java.io.File
 import java.io.IOException
 
-
 sealed class FileInfo {
     data class Success(val file: File) : FileInfo()
     data class Error(val error: String) : FileInfo()
 }
 
 class FileDump {
-    private val tag: String = "FileDump"
-
     /**
      * Loads a file or directory from the given path.
      * @param path The absolute path to the file or directory.
@@ -48,15 +45,11 @@ class FileDump {
             val testFile = File(testFolder, fileName)
 
             try {
-                // .use is the idiomatic Kotlin equivalent of try-with-resources.
-                // It automatically closes the FileOutputStream.
                 testFile.outputStream().use { outputStream ->
                     outputStream.write("fakeContent".toByteArray())
                 }
                 Log.d("FileDump", "Test file created at ${testFile.absolutePath}")
             } catch (e: IOException) {
-                // If we can't create the file, something is very wrong with the test setup.
-                // The original exception 'e' should be included as the cause.
                 throw RuntimeException("Failed to create test file", e)
             }
         }

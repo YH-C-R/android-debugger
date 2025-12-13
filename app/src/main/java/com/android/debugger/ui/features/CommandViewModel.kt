@@ -1,17 +1,16 @@
 package com.android.debugger.ui.features
 
 import android.app.Application
-import android.util.Log
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.android.debugger.develop.CommandHandler
-import com.android.debugger.develop.Export
 import com.android.debugger.develop.HistoryKey
 import com.android.debugger.develop.Item
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 
 sealed class CommandState {
     object Initial : CommandState()
@@ -23,8 +22,17 @@ class CommandViewModel(application: Application) :
     BaseViewModel<CommandState>(application, CommandState.Initial), HistoryHandler {
     private val _command = mutableStateOf("")
     val command: State<String> = _command
-    private val export = Export()
-    private val cmdHandler = CommandHandler();
+
+    // For system property and content provider
+    private val _propertyKey = mutableStateOf("")
+    val propertyKey: State<String> = _propertyKey
+
+    private val _propertyValue = mutableStateOf("")
+    val propertyValue: State<String> = _propertyValue
+
+    private val cmdHandler = CommandHandler()
+    private var currentOutputFile: File? = null
+
     private val historyHandler: HistoryHandler = DefaultHistoryHandler(
         HistoryKey.HISTORY_CMD_STORE_KEY,
         getApplication(),
@@ -38,19 +46,86 @@ class CommandViewModel(application: Application) :
         historyHandler.onHistoryUpdate(update)
     }
 
-    fun executeCommand() {
-        viewModelScope.launch(Dispatchers.IO) {
-            Log.d("Ruby", " executeCommand " + _command.value);
-            onHistoryUpdate(HistoryUpdate.Add(_command.value))
-            cmdHandler.runShellCommand(_command.value)
-        }
+    // Provide file for export - will be the command output file when implemented
+    override fun getExportableFile(): File? = currentOutputFile
+
+    // Show error messages
+    override fun showError(message: String) {
+        updateContent(CommandState.Error(message))
     }
 
-    override fun onExport(exportAction: ExportAction) {
-
+    fun executeCommand() {
+        viewModelScope.launch(Dispatchers.IO) {
+            onHistoryUpdate(HistoryUpdate.Add(_command.value))
+            val result = cmdHandler.runShellCommand(_command.value)
+            // TODO: Update UI with result
+            // TODO: Update currentOutputFile when command output is saved
+        }
     }
 
     fun updateCommand(newCommand: String) {
         _command.value = newCommand
+    }
+
+    fun updatePropertyKey(newKey: String) {
+        _propertyKey.value = newKey
+    }
+
+    fun updatePropertyValue(newValue: String) {
+        _propertyValue.value = newValue
+    }
+
+    fun setSystemProperty() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = _propertyKey.value
+            val value = _propertyValue.value
+            if (key.isNotEmpty()) {
+                val result = cmdHandler.setSystemProperty(key, value)
+                // TODO: Update UI with result
+            } else {
+                showError("Property key cannot be empty")
+            }
+        }
+    }
+
+    fun getSystemProperty() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = _propertyKey.value
+            if (key.isNotEmpty()) {
+                val result = cmdHandler.getSystemProperty(key)
+                // TODO: Update UI with result
+            } else {
+                showError("Property key cannot be empty")
+            }
+        }
+    }
+
+    fun takeScreenshot() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val screenshotFile = cmdHandler.takeScreenShot()
+            if (screenshotFile != null) {
+                currentOutputFile = screenshotFile
+                showError("Screenshot saved: ${screenshotFile.name}")
+            } else {
+                showError("Failed to take screenshot")
+            }
+        }
+    }
+
+    fun startLogging() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val logFile = cmdHandler.startSavingLog()
+            if (logFile != null) {
+                currentOutputFile = logFile
+                showError("Logging started: ${logFile.name}")
+            } else {
+                showError("Failed to start logging")
+            }
+        }
+    }
+
+    fun stopLogging() {
+        cmdHandler.stopSavingLog()
+        showError("Logging stopped")
     }
 }

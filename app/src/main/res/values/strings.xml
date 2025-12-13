@@ -24,6 +24,12 @@
     <string name="function_content_provider">Content Provider</string>
     <string name="function_log">Log</string>
 
+    <!-- Function Hints -->
+    <string name="hint_property_key">Property Key</string>
+    <string name="hint_property_value">Property Value</string>
+    <string name="hint_content_provider_key">Provider URI</string>
+    <string name="hint_content_provider_value">Provider Value</string>
+
     <!-- Button Labels -->
     <string name="button_send">Send</string>
     <string name="button_capture">Capture</string>
