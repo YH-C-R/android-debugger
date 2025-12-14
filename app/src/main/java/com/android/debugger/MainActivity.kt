@@ -1,8 +1,13 @@
 package com.android.debugger
 
+import android.content.Intent
 import android.content.pm.PackageInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -20,25 +25,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.android.debugger.develop.FileDump
+import com.android.debugger.service.FloatingButtonService
 import com.android.debugger.ui.component.PageBottomBar
 import com.android.debugger.ui.component.Screen
 import com.android.debugger.ui.features.CommandScreen
 import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
-import com.android.debugger.service.FloatingButtonService
 import com.android.debugger.ui.theme.DebuggerTheme
 import com.android.debugger.util.PermissionHelper
-import com.android.debugger.util.ScreenshotHelper
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import android.util.Log
-import android.widget.Toast
+import com.android.debugger.util.ScreenRecordHelper
 
 class MainActivity : ComponentActivity() {
     private lateinit var permissionHelper: PermissionHelper
-    lateinit var screenshotHelper: ScreenshotHelper
+    lateinit var screenRecordHelper: ScreenRecordHelper
         private set
     var isFloatingButtonActive = false
         private set
@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
 
         // Initialize permission helper
         permissionHelper = PermissionHelper(this)
-        screenshotHelper = ScreenshotHelper(this)
+        screenRecordHelper = ScreenRecordHelper(this)
 
         // Request storage permissions if not granted
         if (!permissionHelper.hasStoragePermission()) {
@@ -95,14 +95,11 @@ class MainActivity : ComponentActivity() {
     private fun setupFloatingButtonCallback() {
         // Set callback for when floating button is clicked
         FloatingButtonService.instance?.setScreenshotCallback {
-            screenshotHelper.takeScreenshot { file ->
-                runOnUiThread {
-                    if (file != null) {
-                        Toast.makeText(this, "Screenshot saved: ${file.name}", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this, "Failed to take screenshot", Toast.LENGTH_SHORT).show()
-                    }
-                }
+            // Toggle: start or stop
+            if (screenRecordHelper.isRecording()) {
+                screenRecordHelper.stopRecording()
+            } else {
+                screenRecordHelper.startRecordFlow()
             }
         }
     }
