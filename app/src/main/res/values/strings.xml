@@ -30,6 +30,7 @@
     <!-- Button Labels -->
     <string name="button_send">Send</string>
     <string name="button_capture">Capture</string>
+    <string name="button_floating">Floating</string>
     <string name="button_set">Set</string>
     <string name="button_get">Get</string>
     <string name="button_start">Start</string>

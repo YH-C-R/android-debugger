@@ -2,7 +2,6 @@ package com.android.debugger.develop
 
 import android.content.Context
 import android.os.Environment
-import android.provider.Settings
 import android.util.Log
 import java.io.BufferedReader
 import java.io.File
@@ -99,11 +98,12 @@ class CommandHandler {
                 Log.i(tag, "System property set successfully (root)")
                 CommandResult.Success("Property set: $key = $value")
             }
+
             is CommandResult.Error -> {
                 Log.e(tag, "Failed to set system property. Device may not be rooted.")
                 CommandResult.Error(
                     "Failed to set property. This requires root access.\n" +
-                    "Error: ${result.error}",
+                            "Error: ${result.error}",
                     result.output
                 )
             }
@@ -141,42 +141,5 @@ class CommandHandler {
         logProcess?.destroy()
         logProcess = null
         Log.d(tag, "Stopped saving logs")
-    }
-
-    /**
-     * Take a screenshot and save to Downloads
-     * @return File of the screenshot, or null if failed
-     */
-    fun takeScreenShot(): File? {
-        return try {
-            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val downloadsDir =
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val screenshotFile = File(downloadsDir, "screenshot_$timestamp.png")
-
-            // Take screenshot using screencap command
-            val command = "screencap -p ${screenshotFile.absolutePath}"
-            val result = runShellCommand(command)
-
-            when (result) {
-                is CommandResult.Success -> {
-                    if (screenshotFile.exists()) {
-                        Log.d(tag, "Screenshot saved to: ${screenshotFile.absolutePath}")
-                        screenshotFile
-                    } else {
-                        Log.e(tag, "Screenshot command succeeded but file not found")
-                        null
-                    }
-                }
-
-                is CommandResult.Error -> {
-                    Log.e(tag, "Screenshot failed: ${result.error}")
-                    null
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(tag, "Failed to take screenshot", e)
-            null
-        }
     }
 }

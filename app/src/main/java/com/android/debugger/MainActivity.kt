@@ -26,11 +26,22 @@ import com.android.debugger.ui.features.CommandScreen
 import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
+import com.android.debugger.service.FloatingButtonService
 import com.android.debugger.ui.theme.DebuggerTheme
 import com.android.debugger.util.PermissionHelper
+import com.android.debugger.util.ScreenshotHelper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 
 class MainActivity : ComponentActivity() {
     private lateinit var permissionHelper: PermissionHelper
+    lateinit var screenshotHelper: ScreenshotHelper
+        private set
+    var isFloatingButtonActive = false
+        private set
 
     @OptIn(ExperimentalMaterial3AdaptiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
         // Initialize permission helper
         permissionHelper = PermissionHelper(this)
+        screenshotHelper = ScreenshotHelper(this)
 
         // Request storage permissions if not granted
         if (!permissionHelper.hasStoragePermission()) {
@@ -49,6 +61,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        // Set up floating button screenshot callback
+        setupFloatingButtonCallback()
 
         FileDump.createFakeFile(this, "test.txt")
         FileDump.createFakeFile(this, "test2.txt")
@@ -74,6 +89,84 @@ class MainActivity : ComponentActivity() {
                     appVersion = (version ?: "0") as String
                 )
             }
+        }
+    }
+
+    private fun setupFloatingButtonCallback() {
+        // Set callback for when floating button is clicked
+        FloatingButtonService.instance?.setScreenshotCallback {
+            screenshotHelper.takeScreenshot { file ->
+                runOnUiThread {
+                    if (file != null) {
+                        Toast.makeText(this, "Screenshot saved: ${file.name}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Failed to take screenshot", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleFloatingButton() {
+        Log.d("MainActivity", "toggleFloatingButton called, isActive=$isFloatingButtonActive")
+        if (isFloatingButtonActive) {
+            stopFloatingButton()
+        } else {
+            startFloatingButton()
+        }
+    }
+
+    fun startFloatingButton() {
+        Log.d("MainActivity", "startFloatingButton called")
+        // Check if overlay permission is granted
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            // Request overlay permission
+            Log.d("MainActivity", "Overlay permission not granted, requesting...")
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            Toast.makeText(this, "Please grant overlay permission", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        Log.d("MainActivity", "Overlay permission granted, starting service")
+
+        // Start the floating button service
+        val intent = Intent(this, FloatingButtonService::class.java).apply {
+            action = FloatingButtonService.ACTION_START
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+
+        // Wait a bit for service to start, then set callback
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            setupFloatingButtonCallback()
+        }, 500)
+
+        isFloatingButtonActive = true
+        Toast.makeText(this, "Floating screenshot button activated", Toast.LENGTH_SHORT).show()
+    }
+
+    fun stopFloatingButton() {
+        val intent = Intent(this, FloatingButtonService::class.java).apply {
+            action = FloatingButtonService.ACTION_STOP
+        }
+        stopService(intent)
+        isFloatingButtonActive = false
+        Toast.makeText(this, "Floating screenshot button stopped", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reconnect callback if service is still running
+        if (FloatingButtonService.instance != null) {
+            isFloatingButtonActive = true
+            setupFloatingButtonCallback()
         }
     }
 }

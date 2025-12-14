@@ -114,16 +114,9 @@ class CommandViewModel(application: Application) :
         }
     }
 
-    fun takeScreenshot() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val screenshotFile = cmdHandler.takeScreenShot()
-            if (screenshotFile != null) {
-                currentOutputFile = screenshotFile
-                showError("Screenshot saved: ${screenshotFile.name}")
-            } else {
-                showError("Failed to take screenshot")
-            }
-        }
+    fun onScreenshotResult(file: File) {
+        currentOutputFile = file
+        showError("✓ Screenshot saved: ${file.name}")
     }
 
     fun startLogging() {

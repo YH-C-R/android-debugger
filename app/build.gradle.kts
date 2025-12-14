@@ -70,5 +70,8 @@ dependencies {
 
     // QR Code generation
     implementation("com.google.zxing:core:3.5.3")
+
+    // Material Components for XML layouts (FloatingActionButton)
+    implementation("com.google.android.material:material:1.12.0")
 }
 

@@ -49,7 +49,7 @@ abstract class BaseViewModel<T>(
      * Child ViewModels can override this to show custom error messages.
      * Default shows generic error message.
      */
-    protected abstract fun showError(message: String)
+    public abstract fun showError(message: String)
 
     /**
      * Common export functionality - handles all export actions

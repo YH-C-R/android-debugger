@@ -60,12 +60,15 @@ data class DebugFunction(
 fun CommandScreen(commandViewModel: CommandViewModel = viewModel()) {
     val uiState by commandViewModel.uiState.collectAsState()
     val history by commandViewModel.history.collectAsState()
+    val context = LocalContext.current
+    val activity = context as? com.android.debugger.MainActivity
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CommandEdit(
             viewModel = commandViewModel,
             uiState = uiState.content,
-            history = history
+            history = history,
+            mainActivity = activity
         )
     }
 }
@@ -74,7 +77,8 @@ fun CommandScreen(commandViewModel: CommandViewModel = viewModel()) {
 fun CommandEdit(
     viewModel: CommandViewModel,
     uiState: CommandState,
-    history: List<Item>
+    history: List<Item>,
+    mainActivity: com.android.debugger.MainActivity?
 ) {
     // Dimension resources
     val spacingMedium = dimensionResource(R.dimen.spacing_medium)
@@ -86,7 +90,14 @@ fun CommandEdit(
     LocalContext.current.resources.getValue(R.dimen.weight_export_area, typedValue, true)
     val weightExportArea = typedValue.float
 
-    val availableFunctions = remember {
+    // Determine button text for screenshot based on service state
+    val screenshotButtonResId = if (mainActivity?.isFloatingButtonActive == true) {
+        R.string.button_stop
+    } else {
+        R.string.button_start
+    }
+
+    val availableFunctions = remember(screenshotButtonResId) {
         listOf(
             DebugFunction(
                 type = FunctionType.SINGLE_INPUT,
@@ -96,7 +107,8 @@ fun CommandEdit(
             DebugFunction(
                 type = FunctionType.SIMPLE_BUTTON,
                 nameResId = R.string.function_screenshot,
-                firstButtonResId = R.string.button_capture
+                firstButtonResId = screenshotButtonResId,
+                secondButtonResId = null
             ),
             DebugFunction(
                 type = FunctionType.DUAL_INPUT,
@@ -218,7 +230,10 @@ fun CommandEdit(
                             secondBtnTextResId = function.secondButtonResId,
                             onClick = { buttonText ->
                                 when {
-                                    isScreenshot -> viewModel.takeScreenshot()
+                                    isScreenshot -> {
+                                        // Toggle floating button (Start becomes Stop, Stop becomes Start)
+                                        mainActivity?.toggleFloatingButton()
+                                    }
                                     isLog -> {
                                         if (buttonText == startButtonText) {
                                             viewModel.startLogging()
