@@ -65,10 +65,31 @@ class CommandViewModel(application: Application) :
 
     fun executeCommand() {
         viewModelScope.launch(Dispatchers.IO) {
-            onHistoryUpdate(HistoryUpdate.Add(_command.value))
-            val result = cmdHandler.runShellCommand(_command.value)
-            // TODO: Update UI with result
-            // TODO: Update currentOutputFile when command output is saved
+            val command = _command.value
+            if (command.isEmpty()) {
+                showError("Command cannot be empty")
+                return@launch
+            }
+
+            onHistoryUpdate(HistoryUpdate.Add(command))
+
+            val result = cmdHandler.runShellCommand(command)
+            when (result) {
+                is com.android.debugger.develop.CommandResult.Success -> {
+                    val output = result.output.ifEmpty { "(No output)" }
+                    updateContent(CommandState.CommandContent(command, "✓ Command executed successfully\n\n$output"))
+                    android.util.Log.d("CommandViewModel", "Command succeeded: $output")
+                }
+                is com.android.debugger.develop.CommandResult.Error -> {
+                    val errorMsg = if (result.output.isNotEmpty()) {
+                        "✗ Command failed\n\nOutput: ${result.output}\nError: ${result.error}"
+                    } else {
+                        "✗ Command failed: ${result.error}"
+                    }
+                    showError(errorMsg)
+                    android.util.Log.e("CommandViewModel", "Command failed: ${result.error}")
+                }
+            }
         }
     }
 
