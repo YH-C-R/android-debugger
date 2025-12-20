@@ -51,7 +51,10 @@ class ScreenRecordHelper(private val activity: ComponentActivity) {
     private fun startProjection(resultCode: Int, data: Intent) {
         mediaProjection =
             mediaProjectionManager.getMediaProjection(resultCode, data).apply {
-                registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
+                mediaProjection?.registerCallback(
+                    projectionCallback,
+                    Handler(Looper.getMainLooper())
+                )
             }
         startRecording()
     }

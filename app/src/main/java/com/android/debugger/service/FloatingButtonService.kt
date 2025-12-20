@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -53,9 +54,25 @@ class FloatingButtonService : Service() {
             ACTION_START -> {
                 Log.d(tag, "Starting floating button service")
                 createNotificationChannel()
-                startForeground(NOTIFICATION_ID, createNotification())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        createNotification(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                    )
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        createNotification(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, createNotification())
+                }
                 showFloatingButton()
             }
+
             ACTION_STOP -> {
                 Log.d(tag, "Stopping floating button service")
                 stopSelf()
@@ -129,6 +146,7 @@ class FloatingButtonService : Service() {
                     isDragging = false
                     true
                 }
+
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - initialTouchX
                     val dy = event.rawY - initialTouchY
@@ -143,6 +161,7 @@ class FloatingButtonService : Service() {
                     windowManager.updateViewLayout(floatingView, params)
                     true
                 }
+
                 MotionEvent.ACTION_UP -> {
                     if (!isDragging) {
                         // It was a click, not a drag
@@ -150,6 +169,7 @@ class FloatingButtonService : Service() {
                     }
                     true
                 }
+
                 else -> false
             }
         }
