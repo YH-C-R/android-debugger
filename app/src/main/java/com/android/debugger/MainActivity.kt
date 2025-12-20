@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -29,12 +30,14 @@ import com.android.debugger.service.FloatingButtonService
 import com.android.debugger.ui.component.PageBottomBar
 import com.android.debugger.ui.component.Screen
 import com.android.debugger.ui.features.CommandScreen
+import com.android.debugger.ui.features.CommandViewModel
 import com.android.debugger.ui.features.FileDumpScreen
 import com.android.debugger.ui.features.OnboardingPage
 import com.android.debugger.ui.features.SensorScreen
 import com.android.debugger.ui.theme.DebuggerTheme
 import com.android.debugger.util.PermissionHelper
 import com.android.debugger.util.ScreenRecordHelper
+import com.android.debugger.util.ScreenRecordResultHandler
 
 class MainActivity : ComponentActivity() {
     private lateinit var permissionHelper: PermissionHelper
@@ -64,6 +67,12 @@ class MainActivity : ComponentActivity() {
 
         // Set up floating button screenshot callback
         setupFloatingButtonCallback()
+
+        // Set up screen recording result callback
+        setupScreenRecordCallback()
+
+        // Eagerly create CommandViewModel so it can receive screen recording results
+        ViewModelProvider(this)[CommandViewModel::class.java]
 
         FileDump.createFakeFile(this, "test.txt")
         FileDump.createFakeFile(this, "test2.txt")
@@ -101,6 +110,13 @@ class MainActivity : ComponentActivity() {
             } else {
                 screenRecordHelper.startRecordFlow()
             }
+        }
+    }
+
+    private fun setupScreenRecordCallback() {
+        // Set callback for when recording stops
+        screenRecordHelper.setOnRecordingStoppedCallback { file ->
+            ScreenRecordResultHandler.onRecordingStopped(file)
         }
     }
 

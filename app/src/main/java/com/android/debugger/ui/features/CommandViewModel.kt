@@ -39,6 +39,15 @@ class CommandViewModel(application: Application) :
         viewModelScope
     )
 
+    init {
+        android.util.Log.d("CommandViewModel", "CommandViewModel init called")
+        // Register to receive screen recording results
+        com.android.debugger.util.ScreenRecordResultHandler.setCallback { file ->
+            android.util.Log.d("CommandViewModel", "Callback received in ViewModel for file: ${file.absolutePath}")
+            onScreenRecordResult(file)
+        }
+    }
+
     override val history: StateFlow<List<Item>>
         get() = historyHandler.history
 
@@ -117,6 +126,18 @@ class CommandViewModel(application: Application) :
     fun onScreenshotResult(file: File) {
         currentOutputFile = file
         showError("✓ Screenshot saved: ${file.name}")
+    }
+
+    fun onScreenRecordResult(file: File) {
+        android.util.Log.d("CommandViewModel", "onScreenRecordResult called with file: ${file.absolutePath}")
+        viewModelScope.launch {
+            android.util.Log.d("CommandViewModel", "Inside coroutine, adding to history")
+            currentOutputFile = file
+            val message = "${file.name} is saved in ${file.parent}"
+            onHistoryUpdate(HistoryUpdate.Add(message))
+            showError("✓ $message")
+            android.util.Log.d("CommandViewModel", "History updated with message: $message")
+        }
     }
 
     fun startLogging() {

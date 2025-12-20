@@ -285,11 +285,18 @@ fun CommandEdit(
                 Box(modifier = Modifier.weight(1f)) {
                     when (uiState) {
                         is CommandState.CommandContent -> {
-                            // TODO: Display command output
+                            Text(
+                                text = uiState.content,
+                                modifier = Modifier.padding(spacingMedium)
+                            )
                         }
 
                         is CommandState.Error -> {
-                            // TODO: Display error message
+                            Text(
+                                text = uiState.message,
+                                modifier = Modifier.padding(spacingMedium),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
 
                         is CommandState.Initial -> {
