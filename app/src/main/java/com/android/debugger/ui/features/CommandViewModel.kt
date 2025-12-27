@@ -82,6 +82,10 @@ class CommandViewModel(application: Application) :
                 is com.android.debugger.develop.CommandResult.Success -> {
                     val output = result.output.ifEmpty { "(No output)" }
                     updateContent(CommandState.CommandContent(command, "✓ Command executed successfully\n\n$output"))
+
+                    // Save output to file for export
+                    saveOutputToFile(command, output)
+
                     android.util.Log.d("CommandViewModel", "Command succeeded: $output")
                 }
                 is com.android.debugger.develop.CommandResult.Error -> {
@@ -94,6 +98,23 @@ class CommandViewModel(application: Application) :
                     android.util.Log.e("CommandViewModel", "Command failed: ${result.error}")
                 }
             }
+        }
+    }
+
+    private fun saveOutputToFile(command: String, output: String) {
+        try {
+            val outputDir = getApplication<android.app.Application>().getExternalFilesDir(null)
+            val fileName = "command_output_${System.currentTimeMillis()}.txt"
+            currentOutputFile = File(outputDir, fileName)
+
+            val content = "Command: $command\n" +
+                    "Timestamp: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}\n" +
+                    "---\n\n$output"
+
+            currentOutputFile?.writeText(content)
+            android.util.Log.d("CommandViewModel", "Output saved to: ${currentOutputFile?.absolutePath}")
+        } catch (e: Exception) {
+            android.util.Log.e("CommandViewModel", "Failed to save output to file", e)
         }
     }
 

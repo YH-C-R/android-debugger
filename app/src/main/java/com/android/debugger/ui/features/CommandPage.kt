@@ -36,7 +36,9 @@ import com.android.debugger.develop.Item
 import com.android.debugger.ui.component.EditBar
 import com.android.debugger.ui.component.EditBarActions
 import com.android.debugger.ui.component.ExportButton
+import com.android.debugger.ui.component.ExportDialog
 import com.android.debugger.ui.component.OneFunctionBar
+import com.android.debugger.ui.component.QRCodeDialog
 import com.android.debugger.ui.component.SystemPropertyBar
 import com.android.debugger.ui.theme.DebuggerTheme
 
@@ -59,7 +61,7 @@ data class DebugFunction(
 
 @Composable
 fun CommandScreen(commandViewModel: CommandViewModel = viewModel()) {
-    val uiState by commandViewModel.uiState.collectAsState()
+    val fullUiState by commandViewModel.uiState.collectAsState()
     val history by commandViewModel.history.collectAsState()
     val context = LocalContext.current
     val activity = context as? com.android.debugger.MainActivity
@@ -67,10 +69,28 @@ fun CommandScreen(commandViewModel: CommandViewModel = viewModel()) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CommandEdit(
             viewModel = commandViewModel,
-            uiState = uiState.content,
+            uiState = fullUiState.content,
             history = history,
             mainActivity = activity
         )
+
+        // Export dialog
+        if (fullUiState.showExportDialog) {
+            ExportDialog(
+                onDismiss = { commandViewModel.onExport(ExportAction.Request(false)) },
+                onDownloadToLocal = { commandViewModel.onExport(ExportAction.LocalDownload) },
+                onShareToOtherDevice = { commandViewModel.onExport(ExportAction.SharedOtherDevice) },
+                onShareToCloud = { commandViewModel.onExport(ExportAction.SharedCloud) }
+            )
+        }
+
+        // QR Code dialog for WiFi sharing
+        if (fullUiState.wifiShareInfo != null) {
+            QRCodeDialog(
+                onDismiss = { commandViewModel.stopWifiSharing() },
+                wifiShareData = fullUiState.wifiShareInfo!!
+            )
+        }
     }
 }
 
@@ -332,7 +352,7 @@ fun CommandEdit(
                 ) {
                     ExportButton(
                         modifier = Modifier.align(Alignment.CenterEnd),
-                        onClick = { /* TODO: Implement export */ }
+                        onClick = { viewModel.onExport(ExportAction.Request(true)) }
                     )
                 }
             }
