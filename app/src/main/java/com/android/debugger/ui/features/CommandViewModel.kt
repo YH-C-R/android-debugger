@@ -23,6 +23,10 @@ class CommandViewModel(application: Application) :
     private val _command = mutableStateOf("")
     val command: State<String> = _command
 
+    // For input event
+    private val _keycode = mutableStateOf("")
+    val keycode: State<String> = _keycode
+
     // For system property
     private val _propertyKey = mutableStateOf("")
     val propertyKey: State<String> = _propertyKey
@@ -95,6 +99,39 @@ class CommandViewModel(application: Application) :
 
     fun updateCommand(newCommand: String) {
         _command.value = newCommand
+    }
+
+    fun updateKeycode(newKeycode: String) {
+        _keycode.value = newKeycode
+    }
+
+    fun sendKeyEvent() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val keycodeStr = _keycode.value
+            if (keycodeStr.isEmpty()) {
+                showError("Keycode cannot be empty")
+                return@launch
+            }
+
+            val keycode = keycodeStr.toIntOrNull()
+            if (keycode == null) {
+                showError("Invalid keycode. Please enter a number (e.g., 4 for BACK, 3 for HOME)")
+                return@launch
+            }
+
+            onHistoryUpdate(HistoryUpdate.Add("input keyevent $keycode"))
+
+            when (val result = cmdHandler.sendKeyEvent(keycode)) {
+                is com.android.debugger.develop.CommandResult.Success -> {
+                    showError("✓ Key event sent: $keycode")
+                    android.util.Log.d("CommandViewModel", "Key event sent: $keycode")
+                }
+                is com.android.debugger.develop.CommandResult.Error -> {
+                    showError("✗ Failed to send key event: ${result.error}")
+                    android.util.Log.e("CommandViewModel", "Key event failed: ${result.error}")
+                }
+            }
+        }
     }
 
     fun updatePropertyKey(newKey: String) {

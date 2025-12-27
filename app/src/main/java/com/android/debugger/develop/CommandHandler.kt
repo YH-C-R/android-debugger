@@ -15,6 +15,10 @@ sealed class CommandResult {
     data class Error(val error: String, val output: String = "") : CommandResult()
 }
 
+// FIXME:
+// Current (Unprivileged): Runtime.getRuntime().exec() - Limited by App Sandbox.
+// Target (Privileged): IPC via LocalSocket/Binder to a background process (UID 2000/Shell)
+// started via ADB, allowing system-level event injection.
 class CommandHandler {
     private val tag = "CommandHandler"
     private var logProcess: Process? = null

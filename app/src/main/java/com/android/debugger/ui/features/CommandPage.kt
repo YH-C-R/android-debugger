@@ -43,7 +43,8 @@ import com.android.debugger.ui.theme.DebuggerTheme
 // Function types
 enum class FunctionType {
     SIMPLE_BUTTON,
-    SINGLE_INPUT,
+
+    //    SINGLE_INPUT,
     DUAL_INPUT
 }
 
@@ -99,11 +100,12 @@ fun CommandEdit(
 
     val availableFunctions = remember(screenshotButtonResId) {
         listOf(
+            /*
             DebugFunction(
                 type = FunctionType.SINGLE_INPUT,
                 nameResId = R.string.function_input_event,
                 firstButtonResId = R.string.button_send
-            ),
+            ),*/
             DebugFunction(
                 type = FunctionType.SIMPLE_BUTTON,
                 nameResId = R.string.function_screenshot,
@@ -234,6 +236,7 @@ fun CommandEdit(
                                         // Toggle floating button (Start becomes Stop, Stop becomes Start)
                                         mainActivity?.toggleFloatingButton()
                                     }
+
                                     isLog -> {
                                         if (buttonText == startButtonText) {
                                             viewModel.startLogging()
@@ -245,16 +248,31 @@ fun CommandEdit(
                             }
                         )
                     }
+                    /* TODO: not work for non-privilege implementation
                     FunctionType.SINGLE_INPUT -> {
+                        // Check if this is input event function
+                        val isInputEvent = function.nameResId == R.string.function_input_event
                         OneFunctionBar(
                             hintResId = function.nameResId,
                             firstBtnTextResId = function.firstButtonResId,
                             secondBtnTextResId = function.secondButtonResId,
-                            onClick = { viewModel.executeCommand() },
-                            editContent = viewModel.command.value,
-                            onEditChanged = { viewModel.updateCommand(it) }
+                            onClick = {
+                                if (isInputEvent) {
+                                    viewModel.sendKeyEvent()
+                                } else {
+                                    viewModel.executeCommand()
+                                }
+                            },
+                            editContent = if (isInputEvent) viewModel.keycode.value else viewModel.command.value,
+                            onEditChanged = {
+                                if (isInputEvent) {
+                                    viewModel.updateKeycode(it)
+                                } else {
+                                    viewModel.updateCommand(it)
+                                }
+                            }
                         )
-                    }
+                    }*/
                     FunctionType.DUAL_INPUT -> {
                         SystemPropertyBar(
                             keyHintResId = function.keyHintResId!!,
