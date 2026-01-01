@@ -25,7 +25,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
-import com.android.debugger.develop.FileDump
 import com.android.debugger.service.FloatingButtonService
 import com.android.debugger.ui.component.PageBottomBar
 import com.android.debugger.ui.component.Screen
@@ -56,13 +55,7 @@ class MainActivity : ComponentActivity() {
 
         // Request storage permissions if not granted
         if (!permissionHelper.hasStoragePermission()) {
-            permissionHelper.requestStoragePermission { granted ->
-                if (granted) {
-                    // Permissions granted, continue with app
-                } else {
-                    // Permissions denied, show message or handle accordingly
-                }
-            }
+            permissionHelper.requestStoragePermission { }
         }
 
         // Set up floating button screenshot callback
@@ -74,8 +67,6 @@ class MainActivity : ComponentActivity() {
         // Eagerly create CommandViewModel so it can receive screen recording results
         ViewModelProvider(this)[CommandViewModel::class.java]
 
-        FileDump.createFakeFile(this, "test.txt")
-        FileDump.createFakeFile(this, "test2.txt")
         val version = try {
             val packageInfo: PackageInfo =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

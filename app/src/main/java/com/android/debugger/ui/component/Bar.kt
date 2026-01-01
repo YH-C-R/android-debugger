@@ -79,13 +79,14 @@ fun PageBottomBar(navController: NavController) {
                     )
                 )
             }
-            Button(onClick = { navController.navigate(Screen.Sensor.route) }) {
-                Text(
-                    text = stringResource(
-                        R.string.button_Sensor
-                    )
-                )
-            }
+            // Sensor page hidden from navigation bar but still accessible
+            // Button(onClick = { navController.navigate(Screen.Sensor.route) }) {
+            //     Text(
+            //         text = stringResource(
+            //             R.string.button_Sensor
+            //         )
+            //     )
+            // }
         }
     }
 }
